@@ -173,6 +173,11 @@ Reporté, à réexaminer : synchro TypeScript vers Luau, mode maintenance, aper�
 | F-QOL-06 | P2 | Notification quand un agent termine : voir F-GRID-03 | Voir F-GRID-03 |
 | F-QOL-07 | P2 | Boutons « ouvrir le dossier du jeu » et « ouvrir Studio » | Les deux s'ouvrent en un clic |
 | F-QOL-08 | P2 | Depuis la roadmap ou la carte, cliquer une tâche copie sa demande pour un agent | La demande contient titre, domaine et détails |
+| F-STAT-03 | P2 | Évolution jour par jour des visites et favoris | L'écart avec le dernier jour lu s'affiche sur la carte |
+| F-QOL-09 | P2 | Une couleur par agent, sur son panneau, la liste, ses tâches et ses changements | La même couleur partout pour un agent |
+| F-QOL-10 | P2 | Exporter la roadmap en image | Un PNG avec tous les jalons, dans le thème affiché |
+
+F-STAT-03, F-QOL-09 et F-QOL-10 : construits (2026-11-28) ; les tâches et changements restent des données de démonstration.
 
 F-HOME-01 et F-STAT-01 : construits (2026-11-28). F-STAT-02 et F-QOL : à faire (session avec Opus).
 

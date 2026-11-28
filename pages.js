@@ -104,12 +104,18 @@ async function refreshStats(input) {
     const history = before.last?.place === got.place ? before.history ?? [] : [];
     // One point every 5 minutes at most, 2000 kept.
     if (!history.length || Date.now() - history.at(-1)[0] >= 300000) history.push([Date.now(), got.playing]);
-    localStorage.setItem(key, JSON.stringify({ last: got, at: Date.now(), history: history.slice(-2000) }));
+    // Last visits and favorites read on each day, 60 days kept.
+    const days = before.last?.place === got.place ? before.days ?? {} : {};
+    days[dayOf(Date.now())] = [got.visits, got.favorites];
+    const kept = Object.fromEntries(Object.entries(days).sort().slice(-60));
+    localStorage.setItem(key, JSON.stringify({ last: got, at: Date.now(), history: history.slice(-2000), days: kept }));
   }
   if (view === 'stats') renderPage();
 }
 // Not while typing: redrawing the page would wipe the field.
 setInterval(() => { if (view === 'stats' && !document.hidden && document.activeElement?.tagName !== 'INPUT') refreshStats(); }, 60000);
+
+const dayOf = (time) => new Date(time).toLocaleDateString('sv-SE'); // YYYY-MM-DD, local time
 
 function sparkline(history) {
   const svg = shape('svg', { class: 'spark', viewBox: '0 0 600 90', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Players online over time' });
@@ -123,7 +129,7 @@ function sparkline(history) {
 
 function statsPage() {
   if (!project) return [heading('Stats', 'Open your game folder first.')];
-  const { last, at, history = [] } = saved();
+  const { last, at, history = [], days = {} } = saved();
   const form = el('form', 'row');
   const input = el('input', 'grow');
   input.placeholder = 'Game link or Place ID';
@@ -150,23 +156,32 @@ function statsPage() {
   const names = el('div', 'grow');
   names.append(el('h2', '', last.name), el('p', 'note', last.description.slice(0, 200)));
   title.append(names);
-  const figure = (label, value) => {
+  const figure = (label, value, change) => {
     const box = el('article', 'card figure');
     box.append(el('strong', '', value), el('span', 'note', label));
+    if (change) box.append(el('span', 'delta', change));
     return box;
   };
   const n = (v) => v.toLocaleString('en-US');
+  // Compared with the newest earlier day on which the figures were read.
+  const earlier = at && Object.keys(days).filter((d) => d < dayOf(at)).sort().at(-1);
+  const since = (value, i) => {
+    if (!earlier) return '';
+    const diff = value - days[earlier][i];
+    const yesterday = earlier === dayOf(new Date(at).setDate(new Date(at).getDate() - 1));
+    return `${diff > 0 ? '+' : ''}${n(diff)} since ${yesterday ? 'yesterday' : earlier}`;
+  };
   const votes = last.up + last.down;
   parts.push(title, grid(
     figure('playing now', n(last.playing)),
-    figure('visits', n(last.visits)),
-    figure('favorites', n(last.favorites)),
+    figure('visits', n(last.visits), since(last.visits, 0)),
+    figure('favorites', n(last.favorites), since(last.favorites, 1)),
     figure(`liked (${n(last.up)} up, ${n(last.down)} down)`, votes ? `${Math.floor((last.up / votes) * 100)}%` : '-'),
     figure('players per server', n(last.maxPlayers)),
     figure('last update', last.updated.slice(0, 10) || '-'),
   ));
   if (history.length > 1) parts.push(el('h2', '', 'Players online'), sparkline(history));
-  parts.push(el('p', 'note', `Read ${new Date(at).toLocaleString('en-GB')}. Refreshed every minute while this page is open; the curve only holds what was read.`));
+  parts.push(el('p', 'note', `Read ${new Date(at).toLocaleString('en-GB')}. Refreshed every minute while this page is open; the curve only holds what was read.${earlier ? '' : ' Daily change shows from the second day.'}`));
   return parts;
 }
 
@@ -178,9 +193,9 @@ const DEMO = {
   agents: [['Agent 1', '1 h 12', 148, '212k'], ['Agent 2', '38 min', 64, '96k'], ['w1 Shop', '9 min', 17, '31k']],
   tasks: {
     'To do': [['Daily reward', 'sonnet'], ['Ice zone', 'opus']],
-    'In progress': [['Shop screen', 'sonnet'], ['Tree models', 'haiku']],
-    'To review': [['Data saving', 'opus']],
-    Approved: [['Coin pickup', 'haiku'], ['Round timer', 'haiku']],
+    'In progress': [['Shop screen', 'sonnet', 'w1 Shop'], ['Tree models', 'haiku', 'Agent 2']],
+    'To review': [['Data saving', 'opus', 'Agent 1']],
+    Approved: [['Coin pickup', 'haiku', 'Agent 1'], ['Round timer', 'haiku', 'Agent 2']],
   },
   changes: [['Agent 1', 'ServerScriptService/CoinService', '+48 -6'], ['w1 Shop', 'StarterGui/Shop', '+212 -0'], ['Agent 2', 'Workspace/Forest', '36 parts']],
   history: [['Today 14:10', 'Coin pickup checks distance'], ['Today 11:02', 'First obstacle course'], ['Yesterday', 'Project created']],
@@ -197,11 +212,20 @@ function meter(label, percent) {
   return box;
 }
 
+// Marks a node with the color of the agent's panel.
+function paint(node, name) {
+  const live = [...agents.values()].find((a) => a.box.querySelector('input').value === name);
+  const i = DEMO.agents.findIndex(([n]) => n === name);
+  node.classList.add('by-agent');
+  node.style.setProperty('--agent', live?.color ?? AGENT_COLORS[Math.max(0, i)]);
+}
+
 function rows(list, ...actions) {
   const ul = el('ul', 'full');
   ul.append(...list.map(([name, ...rest]) => {
     const row = el('li');
     row.append(el('span', 'name', name), ...rest.map((v) => el('span', 'chip', String(v))), ...actions.map((a) => button(a)));
+    if (DEMO.agents.some(([n]) => n === name)) paint(row, name);
     return row;
   }));
   return ul;
@@ -214,9 +238,13 @@ function usagePage() {
 }
 
 function tasksPage() {
-  const columns = Object.entries(DEMO.tasks).map(([name, list]) => card(name, `${list.length} task(s)`, ...list.map(([title, model]) => {
+  const columns = Object.entries(DEMO.tasks).map(([name, list]) => card(name, `${list.length} task(s)`, ...list.map(([title, model, agent]) => {
     const task = el('div', 'task');
     task.append(el('span', 'grow', title), el('span', 'chip', model));
+    if (agent) {
+      task.append(el('span', 'who', agent));
+      paint(task, agent);
+    }
     return task;
   })));
   return [heading('Tasks', 'What the workers are doing, from to do to approved.', true), grid(...columns)];

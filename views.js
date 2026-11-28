@@ -94,7 +94,77 @@ function roadmap() {
     step.append(title, bar(p.percent), list);
     line.append(step);
   }
-  return [head, line];
+  const save = el('button', 'export', 'Export as image');
+  save.onclick = () => {
+    const link = el('a');
+    link.href = roadmapImage().toDataURL('image/png');
+    link.download = 'roadmap.png';
+    link.click(); // Electron asks where to save it
+  };
+  return [head, save, line];
+}
+
+// The roadmap as one tall picture, whatever the window shows. Drawn in the current theme.
+function roadmapImage() {
+  const css = getComputedStyle(document.documentElement);
+  const color = (name) => css.getPropertyValue(name).trim();
+  const width = 1080;
+  const canvas = el('canvas');
+  const steps = plan.milestones.map((name) => [name, plan.items.filter((i) => i.milestone === name)]);
+  canvas.width = width;
+  canvas.height = 200 + steps.reduce((h, [, items]) => h + 80 + items.length * 36, 0);
+  const g = canvas.getContext('2d');
+  // Plan text is drawn as pixels, cut with an ellipsis when too long.
+  const write = (text, x, y, size, fill, { weight = 400, max = width - x - 60, right = false } = {}) => {
+    g.font = `${weight} ${size}px 'Segoe UI', system-ui, sans-serif`;
+    g.fillStyle = fill;
+    g.textAlign = right ? 'right' : 'left';
+    let shown = String(text).slice(0, 200);
+    while (shown.length > 1 && g.measureText(shown).width > max) shown = `${shown.slice(0, -2)}…`;
+    g.fillText(shown, x, y);
+  };
+  const track = (x, y, w, percent) => {
+    g.fillStyle = color('--line');
+    g.fillRect(x, y, w, 10);
+    const grad = g.createLinearGradient(x, 0, x + w, 0);
+    grad.addColorStop(0, '#ff4fa3');
+    grad.addColorStop(1, '#8b5cf6');
+    g.fillStyle = grad;
+    g.fillRect(x, y, (w * percent) / 100, 10);
+  };
+  g.fillStyle = color('--bg');
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  const all = progress(plan.items);
+  write(plan.goal, 60, 80, 38, color('--text'), { weight: 700, max: width - 260 });
+  write(`${all.percent}%`, width - 60, 80, 44, color('--accent'), { weight: 700, right: true, max: 160 });
+  track(60, 108, width - 120, all.percent);
+  write(`${all.done} of ${all.total} done, ${all.doing} in progress`, 60, 152, 20, color('--muted'));
+  let y = 200;
+  for (const [name, items] of steps) {
+    const p = progress(items);
+    write(name, 60, y + 10, 28, color('--text'), { weight: 600, max: width - 340 });
+    write(p.total ? `${p.done}/${p.total}` : 'nothing planned yet', width - 60, y + 10, 20, color('--muted'), { right: true, max: 220 });
+    track(60, y + 26, width - 120, p.percent);
+    y += 70;
+    for (const item of items) {
+      // Full dot: done. Half: in progress. Ring: to do.
+      g.strokeStyle = g.fillStyle = item.status === 'todo' ? color('--muted') : color('--accent');
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(74, y, 7, 0, Math.PI * 2);
+      g.stroke();
+      if (item.status !== 'todo') {
+        g.beginPath();
+        g.arc(74, y, 7, Math.PI / 2, item.status === 'done' ? Math.PI * 2.5 : Math.PI * 1.5);
+        g.fill();
+      }
+      write(item.title, 98, y + 7, 20, color('--text'), { max: width - 340 });
+      write(LABELS[item.status], width - 60, y + 7, 18, color('--muted'), { right: true, max: 160 });
+      y += 36;
+    }
+    y += 10;
+  }
+  return canvas;
 }
 
 function specification() {

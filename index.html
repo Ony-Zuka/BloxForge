@@ -55,7 +55,7 @@
     main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
     #top { display: flex; gap: 18px; align-items: center; min-height: 38px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
     #top b { color: var(--text); font-weight: 600; }
-    #grid { flex: 1; min-height: 0; display: grid; gap: 10px; padding: 10px; grid-auto-rows: minmax(0, 1fr); }
+    #grid { position: relative; z-index: 0; /* keeps terminal scrollbars under the pages */ flex: 1;min-height: 0; display: grid; gap: 10px; padding: 10px; grid-auto-rows: minmax(0, 1fr); }
     .agent { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--term); border: 2px solid var(--line); border-radius: 12px; overflow: hidden; }
     .agent:focus-within { border-color: transparent; background: linear-gradient(var(--term), var(--term)) padding-box, var(--grad) border-box; }
     #grid.solo { grid-template-columns: minmax(0, 1fr) !important; }
@@ -144,6 +144,12 @@
     svg.spark { width: 100%; height: 90px; margin-top: 8px; stroke: var(--accent); }
     svg.spark polyline { vector-effect: non-scaling-stroke; }
     .meter { margin: 10px 0; }
+    .delta { font-size: 12px; font-weight: 600; color: var(--accent); }
+    .agent .bar { box-shadow: inset 0 3px 0 var(--agent); }
+    #list button.by-agent, .task.by-agent, #page li.by-agent { border-left: 3px solid var(--agent); }
+    .task { flex-wrap: wrap; }
+    .who { flex-basis: 100%; font-size: 11px; color: var(--muted); }
+    button.export { align-self: flex-start; margin-bottom: 14px; }
     .agent-usage { display: flex; gap: 4px; align-items: center; padding: 3px 8px; background: var(--panel); border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
     .agent-usage .track { flex: 1; min-width: 8px; margin: 0; height: 4px; }
     .agent-usage button { padding: 0 3px; font-size: 11px; }

@@ -8,6 +8,8 @@ const TERM_THEMES = {
   light: { background: '#f3f0f9', foreground: '#221c30', cursor: '#d6246e', selectionBackground: '#8b5cf640' },
 };
 let theme;
+// One per agent, in launch order. Shown on its panel, in the side list, and on its tasks and changes.
+const AGENT_COLORS = ['#ff4fa3', '#38a9c4', '#f08a3c', '#3dac6a', '#a678e0', '#e0ad33', '#e0526a', '#7f8fb5'];
 
 function applyTheme(name) {
   theme = name;
@@ -74,6 +76,8 @@ function overview() {
     const item = el('button');
     item.append(el('i', `dot ${a.state.textContent}`), el('span', '', a.box.querySelector('input').value));
     item.title = a.state.textContent;
+    item.classList.add('by-agent');
+    item.style.setProperty('--agent', a.color);
     item.onclick = () => {
       showView('agents');
       if ($('grid').classList.contains('solo')) maximize(a.box);
@@ -140,7 +144,9 @@ async function addAgent(role) {
     slot = 0;
     while (used.has(slot)) slot++;
   }
-  const agent = { term, fit, box, slot, role, state: box.querySelector('.state'), timer: 0 };
+  const color = AGENT_COLORS[(id - 1) % AGENT_COLORS.length];
+  box.style.setProperty('--agent', color);
+  const agent = { term, fit, box, slot, role, color, state: box.querySelector('.state'), timer: 0 };
   agents.set(id, agent);
   if (role?.master) $('master').disabled = true;
   layout();
