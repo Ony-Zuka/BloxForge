@@ -10,14 +10,14 @@ const AREA_ICONS = [
   [/gameplay|jeu|combat|control/i, 'M7 8h10a5 5 0 0 1 0 10c-2 0-2-2-3-2h-4c-1 0-1 2-3 2A5 5 0 0 1 7 8zM8 11v4M6 13h4M16 12h.01M18 14h.01'],
   [/econom|shop|boutique|monet|money|coin/i, 'M5 6c0-4 14-4 14 0s-14 4-14 0zM5 6v6c0 4 14 4 14 0V6M5 12v6c0 4 14 4 14 0v-6'],
   [/world|monde|map|zone|environ|level design/i, 'M3 20l6-12 4 7 2-3 6 8zM9 8V3l4 2-4 2'],
-  [/progress|quest|reward|level|r\u00e9compense/i, 'M4 20h16M6 16v-4M11 16V9M16 16v-3M5 8l5-4 4 3 5-4M15 3h4v4'],
-  [/content|contenu|art|asset|model|interface|\bui\b/i, 'M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h3c2 0 3-2 3-4-1-5-5-8-9-8zM7.5 11h.01M10 7.5h.01M15 7.5h.01'],
-  [/audio|sound|music|son/i, 'M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'],
+  [/progress|quest|reward|level|recompense/i, 'M4 20h16M6 16v-4M11 16V9M16 16v-3M5 8l5-4 4 3 5-4M15 3h4v4'],
+  [/content|contenu|\bart\b|asset|model|interface|\bui\b/i, 'M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h3c2 0 3-2 3-4-1-5-5-8-9-8zM7.5 11h.01M10 7.5h.01M15 7.5h.01'],
+  [/audio|sound|music|musique|\bson\b/i, 'M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'],
   [/social|multi|player|joueur|team/i, 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-9 14-9 14 0M17 4a4 4 0 0 1 0 7M19 15c2 1 3 3 3 6'],
-  [/secur|data|server|serveur|save/i, 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4'],
+  [/secur|data|donnee|server|serveur|save/i, 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4'],
 ];
 const OTHER_ICON = 'M9 4a2 2 0 0 1 4 0v2h5v5h-2a2 2 0 0 0 0 4h2v5h-5v-2a2 2 0 0 0-4 0v2H4v-5h2a2 2 0 0 0 0-4H4V6h5z';
-const areaIcon = (area) => AREA_ICONS.find(([pattern]) => pattern.test(area))?.[1] ?? OTHER_ICON;
+const areaIcon = (area) => AREA_ICONS.find(([pattern]) => pattern.test(area.normalize('NFD').replace(/\p{M}/gu, '')))?.[1] ?? OTHER_ICON;
 
 let view = 'agents';
 let plan = null; // parsed forge/plan.json, or { error }, or null when absent
