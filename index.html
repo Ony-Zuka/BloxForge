@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>BloxForge</title>
+  <link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
+  <style>
+    :root { --bg: #101318; --panel: #181d24; --line: #2a323d; --text: #e6e9ee; --accent: #4cc2ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px system-ui; }
+    header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+    button, input { background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font: inherit; }
+    button { cursor: pointer; }
+    button:hover:enabled { border-color: var(--accent); }
+    button:disabled { opacity: .4; cursor: default; }
+    #count { width: 64px; }
+    #path { opacity: .6; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #grid { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 8px; grid-auto-rows: minmax(0, 1fr); }
+    .agent { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #000; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .bar { display: flex; gap: 8px; align-items: center; padding: 4px 8px; background: var(--panel); }
+    .bar input { flex: 1; min-width: 0; border-color: transparent; }
+    .state { font-size: 12px; opacity: .7; }
+    .state.busy { color: var(--accent); opacity: 1; }
+    .term { flex: 1; min-height: 0; padding: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>BloxForge</strong>
+    <button id="open">Ouvrir un jeu</button>
+    <span id="path">Aucun projet</span>
+    <label>Agents <input id="count" type="number" min="1" max="16" value="2"></label>
+    <button id="add" disabled>Lancer</button>
+  </header>
+  <main id="grid"></main>
+  <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

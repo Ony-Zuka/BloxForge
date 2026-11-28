@@ -1,0 +1,18 @@
+{
+  "name": "bloxforge",
+  "version": "0.1.0",
+  "description": "Agents Claude Code en grille pour Roblox",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test-lock.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "electron": "^45.5.0",
+    "node-pty": "^1.1.0"
+  },
+  "private": true
+}
