@@ -83,7 +83,9 @@ async function addAgent(role) {
 
 // Brings the number of agents up to the requested count.
 async function launch(count) {
-  while (agents.size < Math.min(count, 16)) await addAgent();
+  // The master and its workers do not count: this is the number of plain agents.
+  const plain = () => [...agents.values()].filter((a) => !a.role).length;
+  while (plain() < Math.min(count, 16)) await addAgent();
 }
 
 forge.onData((id, data) => {
