@@ -1,13 +1,13 @@
 # BloxForge
 
-Plusieurs agents Claude Code en grille pour développer un jeu Roblox.
+A grid of Claude Code agents to build a Roblox game.
 
-## Prérequis
-Windows 10/11, Node.js, Claude Code connecté, Roblox Studio avec son serveur MCP activé.
+## Requirements
+Windows 10/11, Node.js, Claude Code signed in, Roblox Studio with its MCP server enabled.
 
-## Lancer
+## Run
     npm install
     npm start
 
-## Tests
+## Test
     npm test

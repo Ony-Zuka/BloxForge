@@ -1,4 +1,4 @@
-# Skills BloxForge
+# BloxForge skills
 
-Un dossier par skill, avec son `SKILL.md`. Ils sont copiés dans `.claude/skills/` du jeu au lancement des agents.
-Aucun skill pour l'instant : le tri se fait ensemble.
+One folder per skill, each with its `SKILL.md`, written in English. They are copied into the game's `.claude/skills/` when agents launch.
+No skill yet.
