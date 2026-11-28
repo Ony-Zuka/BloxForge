@@ -115,7 +115,10 @@ Table de routage par défaut, modifiable :
 | F-ORCH-02 | P1 | L'utilisateur approuve ou change le plan avant lancement | Aucun ouvrier ne démarre sans accord |
 | F-ORCH-03 | P1 | Montée d'un niveau après deux échecs | La troisième tentative utilise le niveau supérieur |
 | F-ORCH-04 | P1 | Nombre maximal d'ouvriers fixé par l'utilisateur | La limite n'est jamais dépassée |
+| F-ORCH-05 | P1 | Le chef ne peut jamais répondre à une demande de permission d'un ouvrier | Seul l'utilisateur valide ; aucun texte du chef n'est tapé pendant qu'une demande est affichée |
 | F-TASK-01 | P2 | Tableau : à faire, en cours, à relire, validé | Le tableau suit l'état réel des ouvriers |
+
+Agent maître : demandé et confirmé par l'utilisateur. Pas encore construit.
 
 ### 6.4 Roblox (lot 4)
 
