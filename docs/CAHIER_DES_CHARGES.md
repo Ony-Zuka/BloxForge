@@ -483,11 +483,13 @@ Possible en principe : un serveur MCP de BloxForge, branché sur tous les agents
 - Envoyer une image à un agent comme référence visuelle (coller ou glisser dans le panneau) : Claude Code lit les images ; Codex les accepte aussi d'après des guides tiers (à vérifier).
 - Génération d'images : Codex en proposerait une (compétence `imagegen`, d'après des guides tiers, à vérifier). Claude ne génère pas d'images. Idée : un agent demande l'image à Codex par la messagerie, puis la reçoit sous forme de fichier dans le projet.
 - Une image générée n'est pas envoyée sur Roblox sans accord (S-02).
+- Le terminal seul n'affiche pas les images (sous Windows, Claude Code colle une image avec Alt+V et montre une étiquette). L'application prévoit une zone où déposer ou coller une image, avec sa miniature à côté du panneau, et transmet le fichier à l'agent. Les images générées s'affichent au même endroit.
 
 ### 17.5 À vérifier avant de proposer aux acheteurs
 
 - Conditions d'OpenAI sur le lancement du CLI Codex par une application tierce : réponse non trouvée.
 - Conditions d'Antigravity : elles interdisent l'accès au service par un logiciel tiers ; le cas du lancement du CLI officiel n'est pas tranché.
+- Essai réel de portabilité avec Codex (à faire quand le développement reprendra) : lancement dans un panneau, lecture d'un skill, passage par le verrou Studio, réception d'une image.
 
 
 ## Sources
@@ -505,3 +507,5 @@ Possible en principe : un serveur MCP de BloxForge, branché sur tous les agents
 - https://antigravity.google/terms
 - https://openai.com/policies/sign-in-with-chatgpt-terms/
 - https://codex.danielvaughan.com/2026/06/04/codex-cli-visual-workflows-image-input-gpt-image-2-generation-asset-pipelines-v0137/
+- https://code.claude.com/docs/en/interactive-mode
+- https://code.claude.com/docs/en/common-workflows
