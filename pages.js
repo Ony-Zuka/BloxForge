@@ -92,7 +92,7 @@ async function refreshStats(input) {
   const key = statsKey();
   const before = saved();
   const text = input ?? before.last?.place;
-  if (!text) return;
+  if (text === undefined) return; // an empty field still gets the hint
   const run = ++statsRun;
   statsBusy = true;
   const got = await forge.stats(text);
