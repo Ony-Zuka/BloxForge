@@ -178,6 +178,19 @@ L'application détecte la carte graphique et la mémoire, propose un modèle ada
 
 Machine de développement : RTX 3060 portable 6 Go, 32 Go de RAM, Ryzen 7 5800H, Ollama non installé. Avec Studio ouvert et la marge, le budget restant est faible : seuls de très petits modèles sont envisageables, et l'agent local peut rester désactivé.
 
+### Catalogue, moteurs et mode 100 % local (proposition à valider)
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-LOC-09 | P2 | Catalogue de modèles ouverts filtré par mémoire vidéo libre et licence, mis à jour sans nouvelle version | Ajouter un modèle au catalogue suffit à le proposer |
+| F-LOC-10 | P2 | Réutiliser un moteur déjà installé (Ollama, LM Studio), sinon installer llama.cpp après accord | L'application fonctionne dans les deux cas |
+| F-LOC-11 | P2 | Mode 100 % local, sans abonnement : chef d'équipe et agents sur des modèles locaux, mêmes coordination, verrous, tâches et validations | Un utilisateur sans compte en ligne termine une tâche de référence |
+| F-LOC-12 | P2 | Annonce honnête des limites selon la machine, avant installation | La configuration affiche ce qui est possible et ce qui ne l'est pas |
+
+En mode 100 % local, le chef d'équipe est local, par exception à la règle ci-dessus. Plusieurs agents partagent un seul modèle chargé et passent à tour de rôle si la mémoire l'impose.
+
+À vérifier avant de développer : quel programme agent pilote les modèles locaux. Un agent open source (par exemple OpenCode, licence à vérifier) évite de dépendre de Claude Code, dont l'usage avec d'autres modèles dans un produit vendu doit être confronté aux conditions d'Anthropic.
+
 ## 8. Sécurité
 
 - S-01 : mode de permission normal par défaut, jamais de contournement automatique.
