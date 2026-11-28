@@ -11,4 +11,6 @@ contextBridge.exposeInMainWorld('forge', {
   onPlan: (f) => ipcRenderer.on('plan', (_e, tasks, max) => f(tasks, max)),
   answerPlan: (ok) => ipcRenderer.send('plan-answer', ok),
   onSpawn: (f) => ipcRenderer.on('spawn', (_e, spec) => f(spec)),
+  watchGame: (project) => ipcRenderer.send('watch-game', project),
+  onGame: (f) => ipcRenderer.on('game', (_e, project, plan, spec) => f(project, plan, spec)),
 });

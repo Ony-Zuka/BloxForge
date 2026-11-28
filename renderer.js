@@ -36,6 +36,12 @@ function openProject(dir) {
   $('path').classList.add('set');
   $('add').disabled = false;
   $('master').disabled = [...agents.values()].some((a) => a.role?.master);
+  // views.js loads after this file; on startup it asks for the plan itself.
+  if (typeof showView === 'function') {
+    plan = spec = null;
+    forge.watchGame(dir);
+    renderPage();
+  }
 }
 
 function layout() {
@@ -60,6 +66,7 @@ function overview() {
     item.append(el('i', `dot ${a.state.textContent}`), el('span', '', a.box.querySelector('input').value));
     item.title = a.state.textContent;
     item.onclick = () => {
+      showView('agents');
       if ($('grid').classList.contains('solo')) maximize(a.box);
       a.term.focus();
     };
@@ -89,6 +96,7 @@ function setState(agent, text) {
 
 // role: { master, max } or { worker, title, model, effort, project }, nothing for a plain agent.
 async function addAgent(role) {
+  showView('agents');
   const id = nextId++;
   const box = document.createElement('section');
   box.className = 'agent';

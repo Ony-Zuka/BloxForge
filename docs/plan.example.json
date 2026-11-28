@@ -1,0 +1,24 @@
+{
+  "goal": "Open beta",
+  "milestones": ["Core loop", "Progression", "Shop", "Launch"],
+  "items": [
+    { "title": "Player movement and camera", "area": "Gameplay", "kind": "Script", "milestone": "Core loop", "status": "done" },
+    { "title": "Coin pickup", "area": "Gameplay", "kind": "Script", "milestone": "Core loop", "status": "done", "details": "Server checks distance before giving the coin." },
+    { "title": "Obstacle course rules", "area": "Gameplay", "kind": "Script", "milestone": "Core loop", "status": "done" },
+    { "title": "Round timer", "area": "Gameplay", "kind": "Script", "milestone": "Core loop", "status": "done" },
+    { "title": "Starting island", "area": "World", "kind": "Zone", "milestone": "Core loop", "status": "done" },
+    { "title": "Forest zone", "area": "World", "kind": "Zone", "milestone": "Progression", "status": "doing" },
+    { "title": "Ice zone", "area": "World", "kind": "Zone", "milestone": "Progression", "status": "todo" },
+    { "title": "Player data saving", "area": "Progression", "kind": "System", "milestone": "Progression", "status": "done", "details": "DataStore with retries and a session lock." },
+    { "title": "Levels", "area": "Progression", "kind": "System", "milestone": "Progression", "status": "doing" },
+    { "title": "Daily reward", "area": "Progression", "kind": "System", "milestone": "Progression", "status": "todo" },
+    { "title": "Coin balance", "area": "Economy", "kind": "System", "milestone": "Shop", "status": "done" },
+    { "title": "Upgrade prices", "area": "Economy", "kind": "System", "milestone": "Shop", "status": "todo" },
+    { "title": "Shop screen", "area": "Content", "kind": "Interface", "milestone": "Shop", "status": "todo" },
+    { "title": "Inventory screen", "area": "Content", "kind": "Interface", "milestone": "Shop", "status": "todo" },
+    { "title": "Coin model", "area": "Content", "kind": "Model", "milestone": "Core loop", "status": "done" },
+    { "title": "Tree models", "area": "Content", "kind": "Model", "milestone": "Progression", "status": "doing" },
+    { "title": "Game icon", "area": "Content", "kind": "Image", "milestone": "Launch", "status": "todo" },
+    { "title": "Phone test", "area": "Gameplay", "kind": "Check", "milestone": "Launch", "status": "todo" }
+  ]
+}

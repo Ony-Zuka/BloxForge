@@ -26,9 +26,9 @@
     .icon { background: transparent; border-color: transparent; padding: 4px; color: var(--muted); }
     .icon:hover:enabled { color: var(--text); }
 
-    aside { display: flex; flex-direction: column; gap: 18px; padding: 16px 12px; background: var(--panel); border-right: 1px solid var(--line); min-height: 0; }
+    aside { display: flex; flex-direction: column; gap: 14px; padding: 16px 12px; background: var(--panel); border-right: 1px solid var(--line); min-height: 0; }
     .logo { font-size: 19px; font-weight: 700; padding: 0 4px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    section.group { display: flex; flex-direction: column; gap: 8px; }
+    .group { display: flex; flex-direction: column; gap: 8px; }
     h2 { margin: 0; padding: 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
     #path { padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
     #path.set { color: var(--text); font-weight: 600; }
@@ -83,6 +83,45 @@
     #plan-tasks p { margin: 0 0 6px; color: var(--muted); }
     summary { cursor: pointer; color: var(--muted); }
     #plan-tasks pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--term); padding: 10px; border-radius: 8px; font: 12px/1.5 'Cascadia Mono', Consolas, monospace; }
+    #views { gap: 2px; }
+    #views button { justify-content: flex-start; background: transparent; border-color: transparent; padding: 6px 8px; }
+    #views button:hover { background: var(--hover); }
+    #views button[aria-current="true"] { background: var(--hover); border-color: var(--line); font-weight: 600; }
+    #percent { margin-left: auto; color: var(--accent); font-weight: 600; }
+    #body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #page { position: absolute; inset: 0; z-index: 10; overflow: auto; background: var(--bg); padding: 28px max(24px, calc(50% - 380px)); }
+    #page.map { padding: 0; overflow: hidden; }
+    #page h1 { margin: 0 0 6px; font-size: 22px; }
+    .blank { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
+    .blank h1 { color: var(--text); }
+    .summary { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 16px; margin-bottom: 28px; }
+    .summary strong { font-size: 40px; line-height: 1; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .summary .track, .summary p { grid-column: 1 / -1; }
+    .summary p { margin: 6px 0 0; color: var(--muted); }
+    .track { height: 6px; margin-top: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .fill { height: 100%; background: var(--grad); transition: width .4s; }
+    ol.timeline, #page ul { list-style: none; margin: 0; padding: 0; }
+    .step { position: relative; padding: 0 0 22px 34px; }
+    .step::before { content: ''; position: absolute; left: 9px; top: 20px; bottom: 0; width: 2px; background: var(--line); }
+    .step:last-child::before { display: none; }
+    .step::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); }
+    .step.done::before, .step.done::after { background: #8b5cf6; border-color: #8b5cf6; }
+    .step.here::after { border-color: #ff4fa3; box-shadow: 0 0 0 4px #ff4fa333; }
+    .step h2, #page h2 { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
+    .step h2 em { margin-left: auto; font: normal 12px 'Segoe UI', sans-serif; color: var(--muted); }
+    #page ul { margin-top: 8px; }
+    #page ul li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 4px; background: var(--panel); }
+    #page li .name { flex: 1; }
+    #page li.done .name { color: var(--muted); }
+    #page li p { flex-basis: 100%; margin: 0 0 0 18px; color: var(--muted); }
+    #page ul.full { margin-bottom: 18px; }
+    .doc { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 'Segoe UI', sans-serif; }
+    svg.map { width: 100%; height: 100%; stroke-linecap: round; cursor: grab; touch-action: none; stroke: none; fill: none; }
+    svg.map text { fill: var(--text); stroke: none; font-size: 13px; font-weight: 600; }
+    svg.map text.small { font-size: 11px; fill: var(--muted); }
+    svg.map text.center { fill: #fff; font-size: 17px; }
+    svg.map .glyph { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linejoin: round; }
+    svg.map circle.doing { animation: pulse 1.2s ease-in-out infinite; }
     .note { color: var(--muted); font-size: 12px; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; }
   </style>
@@ -95,6 +134,12 @@
       <div id="path">No project</div>
       <button id="open"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open game</button>
     </section>
+    <nav id="views" class="group" aria-label="Views">
+      <button data-view="agents"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Agents</button>
+      <button data-view="roadmap"><svg viewBox="0 0 24 24"><path d="M6 3v18M6 6h12M6 12h9M6 18h12"/></svg>Roadmap<span id="percent"></span></button>
+      <button data-view="specification"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Specification</button>
+      <button data-view="map"><svg viewBox="0 0 24 24"><path d="M12 9V4M12 15v5M9 12H4M15 12h5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>Map</button>
+    </nav>
     <section class="group">
       <h2>Launch</h2>
       <div class="stepper">
@@ -114,6 +159,8 @@
   </aside>
   <main>
     <div id="top" role="status"></div>
+    <div id="body">
+    <div id="page" hidden></div>
     <div id="empty">
       <h1>No agent running</h1>
       <ol>
@@ -123,6 +170,7 @@
       </ol>
     </div>
     <div id="grid" hidden></div>
+    </div>
   </main>
   <dialog id="plan">
     <h3 id="plan-title"></h3>
@@ -132,6 +180,8 @@
   </dialog>
   <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
   <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="plan.js"></script>
   <script src="renderer.js"></script>
+  <script src="views.js"></script>
 </body>
 </html>

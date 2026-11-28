@@ -133,6 +133,14 @@ Agent maître : première version construite (F-ORCH-01, 02, 04, 05). La montée
 
 ### 6.5 Qualité et suivi (lot 5)
 
+Affichage construit (2026-11-28), forme seulement :
+
+- Fichiers lus dans le dossier du jeu : `forge/plan.json` (exemple : `docs/plan.example.json`) et `forge/spec.md` (texte libre). Format proposé, à revoir si besoin.
+- Pages Roadmap, Specification et Map, relues chaque seconde. La roadmap, la carte et le pourcentage viennent de `plan.json`, sans IA. Seul « done » compte dans le pourcentage.
+- Carte : une icône par thème de branche, choisie d'après le nom du domaine (pièce de puzzle si inconnu).
+- Sans plan, un bouton copie la demande à coller dans un agent.
+- Reste à faire (logique) : un skill qui fait tenir ces fichiers à jour par les agents (non testé avec un vrai agent), la génération de la carte à partir du jeu, l'agent actif par zone.
+
 | ID | Pri. | Exigence | Critère d'acceptation |
 |---|---|---|---|
 | F-REV-01 | P1 | Relecteur automatique sur le code sensible | Tâche non validée tant que les problèmes graves restent |
@@ -140,6 +148,8 @@ Agent maître : première version construite (F-ORCH-01, 02, 04, 05). La montée
 | F-VER-01 | P1 | Historique et retour à une version | La restauration n'efface aucune version |
 | F-MEM-01 | P2 | Mémoire partagée : décisions et conventions | Un nouvel agent la reçoit sans réexplorer |
 | F-MAP-01 | P2 | Carte du jeu générée sans IA, avec l'agent actif par zone | La carte reflète le jeu après chaque modification |
+| F-PLAN-01 | P1 | Roadmap verticale du jeu : étapes, fait, en cours, à faire, pourcentage vers l'objectif, plan modifiable | Une modification du plan apparaît à l'écran sans relancer l'app |
+| F-PLAN-02 | P1 | Un agent rédige le cahier des charges complet ; la forme simplifiée (roadmap) en est tirée automatiquement | Après une tâche terminée, le plan est à jour sans saisie du client |
 | F-BUG-01 | P3 | Chasseur de bugs sur durée limitée | Rapport reproductible, aucune modification non approuvée |
 | F-CAP-01 | P3 | Coller une capture, entourer un problème | L'agent reçoit l'image annotée |
 | F-MOB-01 | P3 | Suivi et validation depuis le téléphone | Accès authentifié, aucun port ouvert sans accord |

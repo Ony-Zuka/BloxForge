@@ -98,6 +98,20 @@ function agentArgs(project, id, slot, role) {
   return [...args, ...sessionArgs(project, slot)];
 }
 
+// The open game's plan and specification, sent again each time they change. Fixed paths, read only.
+let watched = [];
+const readText = (file) => {
+  try { return fs.statSync(file).size > 1e6 ? null : fs.readFileSync(file, 'utf8'); } catch { return null; }
+};
+ipcMain.on('watch-game', (_e, project) => {
+  for (const file of watched) fs.unwatchFile(file);
+  watched = ['plan.json', 'spec.md'].map((name) => path.join(project, 'forge', name));
+  const push = () => send('game', project, readText(watched[0]), readText(watched[1]));
+  // ponytail: polling once a second. It also sees a file or folder that does not exist yet.
+  for (const file of watched) fs.watchFile(file, { interval: 1000 }, push);
+  push();
+});
+
 ipcMain.handle('pick', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
   return r.canceled ? null : r.filePaths[0];
@@ -185,6 +199,29 @@ function smoke(project) {
     await page(`document.querySelector('.agent .zoom').click()`);
     await wait(1000);
     await shot('restored');
+    // Write the example plan, then change it, to see the pages follow the file.
+    const file = path.join(project, 'forge', 'plan.json');
+    fs.rmSync(file, { force: true });
+    win.setContentSize(1600, 900);
+    await page(`showView('roadmap')`);
+    await wait(2000);
+    await shot('noplan');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.copyFileSync(path.join(__dirname, 'docs', 'plan.example.json'), file);
+    await wait(2500);
+    await shot('roadmap');
+    console.log('progress:', await page(`$('percent').textContent`));
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"doing"', '"done"'));
+    await wait(2500);
+    console.log('after change:', await page(`$('percent').textContent`));
+    for (const name of ['specification', 'map']) {
+      await page(`showView('${name}')`);
+      await wait(500);
+      await shot(name);
+    }
+    await page(`applyTheme('dark')`);
+    await wait(500);
+    await shot('map-dark');
     console.log('agents alive:', agents.size);
     win.close();
   });
