@@ -261,7 +261,7 @@ Rien dans cette section n'est décidé ni à développer pour l'instant. Si elle
 
 - Application et mode local gratuits, blocs payants.
 - Vente via un revendeur officiel (Paddle ou Lemon Squeezy, conditions à vérifier).
-- Un acheteur ne doit pouvoir ni partager ni revendre un bloc : licence limitée à un nombre de machines, blocs chiffrés, marquage propre à chaque acheteur, fonctions clés côté serveur, mises à jour réservées aux acheteurs, conditions de licence.
+- Un acheteur ne doit pouvoir ni partager ni revendre un bloc : licence limitée à un nombre de machines, blocs chiffrés, marquage propre à chaque acheteur, mises à jour réservées aux acheteurs, conditions de licence.
 - Limite : aucune protection n'est totale.
 
 ### 13.4 Écran des skills
@@ -398,22 +398,24 @@ Achat unique, prix TTC à tester avec les bêta-testeurs.
 - 12 mois de mises à jour inclus, renouvellement facultatif (prix à fixer). Sans renouvellement, le produit continue de fonctionner.
 - Au lancement, vendre seulement Créateur et Pro : Studio dépend de fonctions tardives et d'au moins deux blocs.
 
-### 14.13 Anti-partage et serveur de licences (retenu)
+### 14.13 Anti-partage sans serveur (décidé)
 
-Même principe que VibeStarter, d'après ses pages publiques. Concerne les offres payantes ; l'offre gratuite ne demande ni compte ni connexion.
+Objectif : aucun frais fixe une fois l'application en vente. Pas de serveur à nous, pas d'IA payée par nous : l'acheteur utilise son abonnement, ses clés ou son modèle local. La commission du revendeur sur chaque vente, les cotisations et les impôts restent.
 
-- Compte créé à l'achat avec l'adresse e-mail. Connexion sans mot de passe, par un lien à usage unique valable 10 minutes, ouvert sur le même PC.
-- PC par licence selon le tableau 14.12, avec libération possible d'un ancien PC.
-- Au plus 4 PC différents sur 30 jours, PC actuels compris (offre Studio à ajuster si besoin).
+Concerne les offres payantes ; l'offre gratuite ne demande ni compte ni connexion.
+
+- Clé de licence délivrée par le revendeur et activée via son service de licences. Lemon Squeezy propose activation, validation, désactivation et limite d'activations (https://docs.lemonsqueezy.com/api/license-api). État du service, conditions et alternatives à vérifier.
+- PC par licence selon le tableau 14.12, avec libération d'un ancien PC.
 - Vérification en ligne à chaque démarrage, 24 heures hors ligne au maximum.
-- Remboursement sous 14 jours, qui coupe l'accès.
-- Partage du compte et revente interdits par les conditions de vente.
+- Blocs chiffrés, mises à jour réservées aux licences valides, code durci (bytecode, intégrité et fuses Electron).
+- Marquage par acheteur : à vérifier, sa réalisation sans serveur n'est pas établie.
+- Remboursement sous 14 jours et partage ou revente interdits par les conditions de vente. Désactivation d'une clé à la main chez le revendeur.
+- Aucune clé secrète du revendeur ni de signature dans l'application ou sur GitHub.
+- Site et installateurs sur un hébergement gratuit (conditions à vérifier).
 
-Ajouts de BloxForge : blocs chiffrés, marquage propre à chaque acheteur, mises à jour réservées aux licences valides, fonctions sensibles exécutées sur le serveur.
+Abandonné avec le serveur : fonctions sensibles et skills servis à distance, connexion par lien envoyé par e-mail, limite de 4 PC différents sur 30 jours (sauf si le revendeur la propose).
 
-Serveur : d'abord sur le PC de développement, sans port ouvert, avec adresse, clés et base de données réglables ; hébergé en ligne avant la première vente. La clé secrète de signature n'est jamais dans l'application ni sur GitHub.
-
-Limite : un skill est un texte lu par l'IA, un acheteur peut le faire recopier. Aucune protection n'est totale.
+Limite acceptée : un acheteur motivé peut extraire les blocs, et un skill lu par l'IA peut être recopié.
 
 ## Sources
 
