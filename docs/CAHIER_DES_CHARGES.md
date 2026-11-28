@@ -445,6 +445,16 @@ Les skills et les blocs fonctionnent avec le logiciel choisi par l'utilisateur (
 
 Outil de pilotage sous Windows et sa licence à vérifier.
 
+## 16. Style visuel (retenu)
+
+- Thème sombre et thème clair, au choix de l’utilisateur.
+- Dégradé rose vers violet (`#ff4fa3` vers `#8b5cf6`) en couleur d’accent : logo, barre d’usage, contour des agents actifs, halo du computer use.
+- Bouton principal avec un dégradé plus foncé (`#d6246e` vers `#7c3aed`) pour la lisibilité du texte blanc.
+- Menu à gauche, barre d’usage en haut, agents en grille, coins arrondis.
+
+Le nom du produit reste à choisir.
+
+
 ## Sources
 
 - https://docs.vibestarter.pro/en/decouvrir/fonctionnalites/
