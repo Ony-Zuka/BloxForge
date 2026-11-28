@@ -454,6 +454,41 @@ Outil de pilotage sous Windows et sa licence à vérifier.
 
 Le nom du produit reste à choisir.
 
+## 17. Multi-marque (demandé)
+
+### 17.1 Besoin
+
+L'utilisateur qui possède plusieurs agents (par exemple Claude Code et Codex) les utilise ensemble et compose son interface : quel agent, à quel endroit, à quelle taille. La disposition est enregistrée par projet.
+
+Ordre proposé : Claude Code, puis Codex, puis Antigravity.
+
+### 17.2 Portabilité (d'après les documentations, rien n'est testé)
+
+| Élément | Autres marques |
+|---|---|
+| Grille et terminaux | Tout outil en ligne de commande |
+| Skills (`SKILL.md`) | Standard ouvert repris par Codex et Antigravity ; dossier `.agents/skills` au lieu de `.claude/skills` |
+| Verrou Studio et serveurs MCP | Oui, avec un fichier de configuration propre à chaque agent |
+| Plugins | Pas tels quels, le format varie selon l'éditeur |
+| Règles d'exclusion (S-04), choix du modèle et de l'effort | À refaire pour chaque agent |
+
+Les skills sont écrits sans dépendre des outils d'une marque.
+
+### 17.3 Communication entre agents de marques différentes
+
+Possible en principe : un serveur MCP de BloxForge, branché sur tous les agents, porte l'annuaire, les messages et les réservations (F-COORD). La remise d'un message entre deux actions dépend des hooks de chaque agent (à vérifier pour Codex). S-06 s'applique.
+
+### 17.4 Images
+
+- Envoyer une image à un agent comme référence visuelle (coller ou glisser dans le panneau) : Claude Code lit les images ; Codex les accepte aussi d'après des guides tiers (à vérifier).
+- Génération d'images : Codex en proposerait une (compétence `imagegen`, d'après des guides tiers, à vérifier). Claude ne génère pas d'images. Idée : un agent demande l'image à Codex par la messagerie, puis la reçoit sous forme de fichier dans le projet.
+- Une image générée n'est pas envoyée sur Roblox sans accord (S-02).
+
+### 17.5 À vérifier avant de proposer aux acheteurs
+
+- Conditions d'OpenAI sur le lancement du CLI Codex par une application tierce : réponse non trouvée.
+- Conditions d'Antigravity : elles interdisent l'accès au service par un logiciel tiers ; le cas du lancement du CLI officiel n'est pas tranché.
+
 
 ## Sources
 
@@ -465,3 +500,8 @@ Le nom du produit reste à choisir.
 - https://devforum.roblox.com/t/assistant-updates-studio-built-in-mcp-server-and-playtest-automation/4474643
 - https://about.roblox.com/newsroom/2026/07/build-without-limits-on-roblox
 - https://code.claude.com/docs/en/hooks-guide
+- https://developers.openai.com/codex/skills
+- https://antigravity.google/docs/skills
+- https://antigravity.google/terms
+- https://openai.com/policies/sign-in-with-chatgpt-terms/
+- https://codex.danielvaughan.com/2026/06/04/codex-cli-visual-workflows-image-input-gpt-image-2-generation-asset-pipelines-v0137/
