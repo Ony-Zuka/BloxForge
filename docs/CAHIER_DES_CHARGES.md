@@ -172,8 +172,11 @@ L'application détecte la carte graphique et la mémoire, propose un modèle ada
 | F-LOC-03 | P2 | Test de capacité à l'installation (vitesse, tâches de référence) qui fixe les types de tâches autorisés | Un modèle qui échoue à une catégorie ne la reçoit pas |
 | F-LOC-04 | P2 | Sous-agent local appelé par un outil, résultat vérifié par Claude | Deux échecs renvoient la tâche à Claude |
 | F-LOC-05 | P3 | Seuls des modèles à licence compatible avec un usage commercial sont proposés | Licence vérifiée sur la fiche de chaque modèle |
+| F-LOC-06 | P1 | Le modèle tient entièrement dans la mémoire vidéo libre, Roblox Studio ouvert, avec une marge (20 % de la mémoire vidéo totale par défaut, réglable). Aucun débordement sur la RAM | Pendant une tâche, le modèle est à 100 % sur la carte graphique et la marge reste libre |
+| F-LOC-07 | P1 | Mémoire vidéo libre mesurée avant chaque chargement : modèle plus petit si besoin, sinon agent local désactivé et tâche rendue à Claude | Avec la mémoire occupée, aucun chargement ne dépasse le budget |
+| F-LOC-08 | P2 | Modèle déchargé après inactivité, bouton d'arrêt immédiat, une seule tâche locale à la fois | La mémoire vidéo est rendue après le délai ou l'arrêt |
 
-Machine de développement : RTX 3060 portable 6 Go, 32 Go de RAM, Ryzen 7 5800H, Ollama non installé. Seuls de petits modèles tiennent sur la carte graphique ; au-delà, la RAM prend le relais et la vitesse baisse.
+Machine de développement : RTX 3060 portable 6 Go, 32 Go de RAM, Ryzen 7 5800H, Ollama non installé. Avec Studio ouvert et la marge, le budget restant est faible : seuls de très petits modèles sont envisageables, et l'agent local peut rester désactivé.
 
 ## 8. Sécurité
 
