@@ -22,7 +22,7 @@ async function addAgent() {
   const id = nextId++;
   const box = document.createElement('section');
   box.className = 'agent';
-  box.innerHTML = '<div class="bar"><input><span class="state"></span><button title="Fermer l\'agent">x</button></div><div class="term"></div>';
+  box.innerHTML = '<div class="bar"><input><span class="state"></span><button title="Close agent">x</button></div><div class="term"></div>';
   box.querySelector('input').value = `Agent ${id}`;
   $('grid').append(box);
 
@@ -49,10 +49,10 @@ async function addAgent() {
 
   try {
     await forge.start(id, project, term.cols, term.rows);
-    setState(agent, 'prêt', false);
+    setState(agent, 'ready', false);
   } catch (e) {
-    term.writeln(`Lancement impossible : ${e.message}`);
-    setState(agent, 'erreur', false);
+    term.writeln(`Launch failed: ${e.message}`);
+    setState(agent, 'error', false);
   }
 }
 
@@ -66,16 +66,16 @@ forge.onData((id, data) => {
   if (!agent) return;
   agent.term.write(data);
   // ponytail: "busy" = recent output. Use Claude Code hooks if this proves unreliable.
-  setState(agent, 'travaille', true);
+  setState(agent, 'working', true);
   clearTimeout(agent.timer);
-  agent.timer = setTimeout(() => setState(agent, 'en attente', false), 1500);
+  agent.timer = setTimeout(() => setState(agent, 'idle', false), 1500);
 });
 
 forge.onExit((id) => {
   const agent = agents.get(id);
   if (!agent) return;
   clearTimeout(agent.timer);
-  setState(agent, 'arrêté', false);
+  setState(agent, 'stopped', false);
 });
 
 $('open').onclick = async () => {

@@ -13,6 +13,7 @@ Objectifs :
 3. Attribuer à chaque tâche le modèle et le niveau d'effort adaptés.
 4. Consommer le moins de tokens possible sans perdre en qualité.
 5. Posséder le projet : code et skills écrits pour BloxForge, dépôt privé.
+6. Pouvoir vendre le produit à l'international.
 
 Règle de propriété : aucun code ni skill tiers copié dans le dépôt. Les bibliothèques npm sous licence permissive sont admises (Electron, xterm.js, node-pty) et restent sous leur propre licence.
 
@@ -20,7 +21,7 @@ Règle de propriété : aucun code ni skill tiers copié dans le dépôt. Les bi
 
 Inclus : grille d'agents, coordination, orchestration, outils Roblox, suivi de consommation, skills maison.
 
-Exclu pour l'instant : machine virtuelle embarquée, banque d'assets partagée, collaboration à plusieurs personnes, services hébergés (wiki, bot Discord, analytics), autres fournisseurs d'IA, macOS et Linux, vente du produit.
+Exclu pour l'instant : machine virtuelle embarquée, banque d'assets partagée, collaboration à plusieurs personnes, services hébergés (wiki, bot Discord, analytics), macOS et Linux, système de paiement et de licence (à traiter avant la mise en vente).
 
 ## 3. Contraintes
 
@@ -29,7 +30,7 @@ Exclu pour l'instant : machine virtuelle embarquée, banque d'assets partagée, 
 - Claude Code installé, connecté avec l'abonnement de l'utilisateur. BloxForge ne lit jamais les identifiants.
 - Roblox Studio avec son serveur MCP intégré activé.
 - Node.js installé (le proxy MCP est lancé avec `node`).
-- Interface en français.
+- Application, skills, messages et documentation utilisateur en anglais. Traductions ajoutées une fois le produit terminé.
 
 ## 4. État actuel (v0.1)
 
@@ -154,6 +155,12 @@ Mesure de la qualité : une série fixe de tâches de référence, jouée avant 
 
 Constat à traiter : les agents héritent des skills globaux de l'utilisateur et de son `CLAUDE.md` global, ce qui consomme du contexte. L'option `--disable-slash-commands` désactive tous les skills, y compris ceux de BloxForge, et ne convient donc pas.
 
+### Délégation à des modèles gratuits (proposition à valider)
+
+- F-FREE-01 (P3) : outil `ask_free` pour les tâches simples (résumés de logs, textes du jeu, traductions). Critère : le code sensible n'est jamais délégué et Claude vérifie le résultat.
+- F-FREE-02 (P3) : chaque utilisateur saisit ses propres clés, stockées dans le gestionnaire d'identifiants Windows. Critère : aucune clé dans le dépôt ni visible des agents.
+- F-FREE-03 (P3) : envoi de code à un tiers désactivé par défaut, avec avertissement.
+
 ## 8. Sécurité
 
 - S-01 : mode de permission normal par défaut, jamais de contournement automatique.
@@ -179,14 +186,16 @@ Tous écrits depuis zéro.
 | Roblox annonce son propre agent de playtest | Garder F-RBX-01 simple |
 | Informations sur le MCP Studio et Open Cloud issues du web, non testées | Essai avant chaque lot Roblox |
 | Hooks et remise des messages non essayés | Prototype au début du lot 2 |
-| Vente future du produit | Vérifier d'abord les conditions d'Anthropic |
+| Conditions d'Anthropic et des fournisseurs d'IA pour un produit vendu | Vérifier avant toute mise en vente |
+| Nom BloxForge proche du vocabulaire Roblox, disponibilité non vérifiée | Recherche de marque avant la vente |
+| Données des acheteurs et droit de la vente | Politique de confidentialité, conditions de vente, avis d'un professionnel |
 
 ## 11. Questions ouvertes
 
 1. **Source de vérité du jeu (bloquante).** Soit le code vit sur disque et se synchronise vers Studio : git, worktrees, réservations de fichiers et carte deviennent simples, mais il faut une synchro. Soit les agents modifient la place par le MCP : démarrage immédiat, mais versions et retour en arrière difficiles. Les exigences F-COORD-04, F-VER-01 et F-MAP-01 en dépendent.
 2. Faut-il isoler les agents des skills et du `CLAUDE.md` globaux ?
 3. Liste finale des skills.
-4. Usage strictement personnel ou vente un jour ?
+4. Quel modèle de vente : achat unique ou abonnement ?
 
 ## 12. Jalons
 
