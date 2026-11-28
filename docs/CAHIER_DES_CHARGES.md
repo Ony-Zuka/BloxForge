@@ -215,6 +215,20 @@ Tous écrits depuis zéro.
 - Nouveaux : playtest avec verdict, coordination entre agents, réseau et RemoteEvents, monétisation, économie et équilibrage, onboarding, construction de maps, checklist de publication, chef d'équipe et routage.
 - Aucun logiciel imposé : les skills fournis décrivent un métier, pas une application (voir section 15).
 
+### 9.1 Méthode commune à tous les skills (demandé)
+
+Une demande répétée cent fois ne doit pas donner cent fois le même résultat. Chaque domaine d'un jeu Roblox (icônes, interfaces, modèles 3D, maps, animations, effets, son, code, économie, etc.) suit le même déroulé :
+
+1. Questions : seulement ce qui n'est pas déjà connu (genre du jeu, public, plateforme, ambiance, références), avec des choix proposés et une option « choisis pour moi ».
+2. Recherche : étudier des références du genre pour en tirer des principes, sans copier.
+3. Directions : proposer trois pistes réellement différentes ; l'utilisateur choisit ou mélange.
+4. Fiche de direction par jeu : style, couleurs, formes, polices, règles. Cohérence à l'intérieur d'un jeu, différence d'un jeu à l'autre.
+5. Mémoire des choix déjà faits, pour ne pas les reproposer par défaut.
+6. Organisation et ergonomie : rangement, nommage, lisibilité, tailles sur téléphone.
+7. Contrôle : l'agent regarde son résultat (capture, playtest, mesures), le critique et corrige avant de le présenter.
+
+La méthode est écrite une seule fois et partagée par les skills de domaine. Elle réduit la répétition sans la garantir : à mesurer sur des essais.
+
 ## 10. Risques
 
 | Risque | Réponse |
