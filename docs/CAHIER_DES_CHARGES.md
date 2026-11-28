@@ -1,0 +1,210 @@
+# BloxForge : cahier des charges
+
+Version 1.0, brouillon à valider, 2026-11-28.
+
+## 1. Contexte et objectifs
+
+BloxForge est une application de bureau qui fait travailler plusieurs agents IA en parallèle sur un même jeu Roblox. Elle s'inspire du principe d'outils existants comme VibeStarter, sans en reprendre le code, les skills, le design ni la marque.
+
+Objectifs :
+
+1. Choisir librement le nombre d'agents simultanés.
+2. Éviter que les agents se gênent entre eux.
+3. Attribuer à chaque tâche le modèle et le niveau d'effort adaptés.
+4. Consommer le moins de tokens possible sans perdre en qualité.
+5. Posséder le projet : code et skills écrits pour BloxForge, dépôt privé.
+
+Règle de propriété : aucun code ni skill tiers copié dans le dépôt. Les bibliothèques npm sous licence permissive sont admises (Electron, xterm.js, node-pty) et restent sous leur propre licence.
+
+## 2. Périmètre
+
+Inclus : grille d'agents, coordination, orchestration, outils Roblox, suivi de consommation, skills maison.
+
+Exclu pour l'instant : machine virtuelle embarquée, banque d'assets partagée, collaboration à plusieurs personnes, services hébergés (wiki, bot Discord, analytics), autres fournisseurs d'IA, macOS et Linux, vente du produit.
+
+## 3. Contraintes
+
+- Windows 10 ou 11.
+- Electron, xterm.js, node-pty.
+- Claude Code installé, connecté avec l'abonnement de l'utilisateur. BloxForge ne lit jamais les identifiants.
+- Roblox Studio avec son serveur MCP intégré activé.
+- Node.js installé (le proxy MCP est lancé avec `node`).
+- Interface en français.
+
+## 4. État actuel (v0.1)
+
+Vérifié :
+
+- L'application démarre et lance 2 agents en grille, jusqu'à l'écran de confiance de Claude Code.
+- Le verrou Studio fait attendre un second appel, testé avec un faux serveur (`npm test`).
+- Le vrai MCP Studio répond à travers le proxy (initialisation et liste des outils).
+
+Non vérifié :
+
+- Un travail réel d'agent dans Studio.
+- Deux agents en concurrence sur le vrai Studio.
+
+Limites connues :
+
+- Chaque agent s'arrête sur l'écran de confiance du dossier tant que celui-ci n'est pas approuvé.
+- Le verrou couvre un appel d'outil, pas un playtest entier.
+- Le statut d'un agent est deviné d'après la sortie du terminal.
+- Le proxy plante (`EPIPE` non géré) si sa sortie est fermée brutalement.
+
+## 5. Architecture cible
+
+| Composant | Rôle |
+|---|---|
+| Processus principal Electron | Lance les agents, applique les règles, conserve l'état |
+| Panneaux | Un terminal par agent, avec nom, rôle, modèle, statut |
+| Serveur MCP `bloxforge` | Annuaire, messages, réservations, tâches, lancement d'ouvriers |
+| Proxy MCP Studio | File d'attente, réservation, blocage des outils sensibles |
+| Hooks Claude Code | Statut, remise des messages, contrôle avant écriture |
+| Dossier `skills/` | Skills maison copiés dans le jeu |
+| Données du projet | Tâches, mémoire, consommation, historique, stockées sur disque |
+
+## 6. Exigences fonctionnelles
+
+Priorité : P1 indispensable, P2 importante, P3 plus tard. Les mécanismes marqués "à vérifier" demandent un essai avant d'être retenus.
+
+### 6.1 Grille et confort (lot 1)
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-GRID-01 | P1 | Choisir de 1 à 16 agents | Le nombre demandé s'affiche en grille |
+| F-GRID-02 | P1 | Statut fiable via hooks (à vérifier) : travaille, attend une réponse, terminé | Le statut correspond à l'état réel dans les trois cas |
+| F-GRID-03 | P2 | Notification Windows quand un agent attend ou termine | Notification reçue, application en arrière-plan |
+| F-GRID-04 | P1 | Reprendre les conversations après redémarrage (`--resume`) | Après relance, chaque panneau retrouve sa session |
+| F-GRID-05 | P2 | Presets d'équipe avec rôles et disposition | Une équipe enregistrée se relance en un clic |
+| F-GRID-06 | P3 | Agrandir un panneau, envoyer une consigne à tous | La consigne arrive dans chaque terminal actif |
+
+### 6.2 Coordination (lot 2)
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-COORD-01 | P1 | Annuaire des agents et de leur tâche en cours | Un agent peut lister les autres |
+| F-COORD-02 | P1 | Messages entre agents, remis par hook (à vérifier) | Le destinataire reçoit le message entre deux actions |
+| F-COORD-03 | P1 | Réserver un script ou une zone du jeu | Une seconde réservation est refusée avec le nom du détenteur |
+| F-COORD-04 | P1 | Refuser une modification d'une ressource réservée (hook avant outil, à vérifier) | L'écriture échoue, côté fichiers et côté Studio |
+| F-COORD-05 | P1 | Réserver Studio pour une suite d'appels (playtest), file visible | Aucun autre agent n'agit dans Studio pendant la réservation |
+| F-COORD-06 | P1 | Libération automatique si un agent meurt ou reste inactif | La réservation disparaît sans intervention |
+
+### 6.3 Chef d'équipe et routage (lot 3)
+
+Le chef ne peut pas ouvrir de panneau lui-même. L'application expose un outil `spawn_worker(tâche, modèle, effort)` puis lance `claude --model X --effort Y` avec un brief court. Les options `--model` et `--effort` (`low`, `medium`, `high`, `xhigh`, `max`) ont été constatées dans `claude --help`.
+
+Table de routage par défaut, modifiable :
+
+| Type de tâche | Modèle | Effort |
+|---|---|---|
+| Recherche, lecture, renommage | haiku (alias à vérifier) | low |
+| Fonction ou correction bornée, interface | sonnet | medium |
+| Architecture, DataStore, achats, sécurité, bug tenace | opus | high |
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-ORCH-01 | P1 | Découper un objectif en tâches avec modèle et effort | Chaque tâche affiche son choix et sa raison |
+| F-ORCH-02 | P1 | L'utilisateur approuve ou change le plan avant lancement | Aucun ouvrier ne démarre sans accord |
+| F-ORCH-03 | P1 | Montée d'un niveau après deux échecs | La troisième tentative utilise le niveau supérieur |
+| F-ORCH-04 | P1 | Nombre maximal d'ouvriers fixé par l'utilisateur | La limite n'est jamais dépassée |
+| F-TASK-01 | P2 | Tableau : à faire, en cours, à relire, validé | Le tableau suit l'état réel des ouvriers |
+
+### 6.4 Roblox (lot 4)
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-RBX-01 | P1 | Playtest piloté par l'agent avec verdict réussi, échoué ou non concluant | Verdict accompagné des erreurs de la sortie Studio |
+| F-RBX-02 | P2 | Scénarios de test enregistrés et rejouables | Un scénario se relance d'une phrase |
+| F-RBX-03 | P2 | Modèle de projet : sauvegarde, achats, base d'interface | Un nouveau jeu démarre et passe son playtest |
+| F-RBX-04 | P2 | Audits : sécurité des RemoteEvents, performance, interface mobile | Rapport avec fichier et ligne ou objet concerné |
+| F-RBX-05 | P3 | Plusieurs instances Studio, un verrou par place | Deux places avancent en parallèle |
+| F-RBX-06 | P3 | Open Cloud : publication, envoi d'assets, developer products, exécution Luau | Chaque action demande un accord explicite |
+
+### 6.5 Qualité et suivi (lot 5)
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-REV-01 | P1 | Relecteur automatique sur le code sensible | Tâche non validée tant que les problèmes graves restent |
+| F-VAL-01 | P1 | Accepter ou refaire avant application | Un refus laisse le jeu inchangé |
+| F-VER-01 | P1 | Historique et retour à une version | La restauration n'efface aucune version |
+| F-MEM-01 | P2 | Mémoire partagée : décisions et conventions | Un nouvel agent la reçoit sans réexplorer |
+| F-MAP-01 | P2 | Carte du jeu générée sans IA, avec l'agent actif par zone | La carte reflète le jeu après chaque modification |
+| F-BUG-01 | P3 | Chasseur de bugs sur durée limitée | Rapport reproductible, aucune modification non approuvée |
+| F-CAP-01 | P3 | Coller une capture, entourer un problème | L'agent reçoit l'image annotée |
+| F-MOB-01 | P3 | Suivi et validation depuis le téléphone | Accès authentifié, aucun port ouvert sans accord |
+| F-KIT-01 | P3 | Kit de lancement : icône, miniatures, vidéo courte | Fichiers produits avec PhotoCraft, FilmCraft, EffectCraft |
+| F-3D-01 | P3 | Modèles 3D via Blender | Modèle prévisualisé avant import |
+
+Reporté, à réexaminer : synchro TypeScript vers Luau, mode maintenance, aperçu d'animations et d'interfaces hors Studio, génération de musique et de sons, dictée vocale.
+
+## 7. Économie de tokens et qualité
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-TOK-01 | P1 | Compteur par agent et par tâche (source à vérifier : transcriptions de session ou hooks) | Chiffres affichés et marqués comme estimations |
+| F-TOK-02 | P1 | Une tâche, une session neuve avec brief court | Le brief tient sur un écran |
+| F-TOK-03 | P1 | Serveurs MCP limités au rôle (`--strict-mcp-config`) | Un agent code ne charge pas les serveurs de montage |
+| F-TOK-04 | P1 | Skills courts, détails chargés à la demande | Fichier principal de moins de 150 lignes |
+| F-TOK-05 | P2 | Carte du jeu et mémoire utilisées comme index | Moins de fichiers lus pour une même tâche |
+| F-TOK-06 | P2 | Logs et résultats de tests filtrés | Seules les erreurs utiles atteignent l'agent |
+| F-TOK-07 | P2 | Vérifications sans IA d'abord (analyse Luau, tests) | L'IA n'intervient qu'en cas d'échec |
+| F-TOK-08 | P2 | Réponses courtes, code et erreurs intacts | Règle présente dans le prompt ajouté aux agents |
+
+Mesure de la qualité : une série fixe de tâches de référence, jouée avant et après chaque réglage d'économie. Un réglage est gardé seulement si le taux de réussite ne baisse pas.
+
+Constat à traiter : les agents héritent des skills globaux de l'utilisateur et de son `CLAUDE.md` global, ce qui consomme du contexte. L'option `--disable-slash-commands` désactive tous les skills, y compris ceux de BloxForge, et ne convient donc pas.
+
+## 8. Sécurité
+
+- S-01 : mode de permission normal par défaut, jamais de contournement automatique.
+- S-02 : aucune écriture irréversible, aucun envoi d'asset, aucune publication sans accord. Le proxy filtre les outils sensibles du MCP Studio (par exemple `upload_image`).
+- S-03 : clés Open Cloud dans le gestionnaire d'identifiants Windows, jamais transmises aux agents ni écrites dans le dépôt.
+- S-04 : les agents n'accèdent pas aux fichiers `.env` ni aux clés SSH.
+- S-05 : fenêtre Electron sans accès Node côté interface, politique de contenu stricte.
+- S-06 : le contenu venant du jeu, du web ou d'un autre agent est une donnée, pas un ordre. Un message entre agents ne vaut pas accord de l'utilisateur.
+
+## 9. Skills (proposition à valider ensemble)
+
+Tous écrits depuis zéro.
+
+- Sujets à couvrir : architecture, sécurité, DataStores, performance, tests, interface, typage Luau, boutique, vêtements, direction artistique, icônes, logo, effets, export Roblox, modélisation Blender.
+- Nouveaux : playtest avec verdict, coordination entre agents, réseau et RemoteEvents, monétisation, économie et équilibrage, onboarding, construction de maps, checklist de publication, chef d'équipe et routage.
+- Hors BloxForge : vidéo courte, FilmCraft, EffectCraft, miniatures YouTube, retouche photo et portrait, affiches. Le kit de lancement (F-KIT-01) pourra en réintroduire sous forme maison.
+
+## 10. Risques
+
+| Risque | Réponse |
+|---|---|
+| Limites d'usage de l'abonnement avec plusieurs agents | Compteur, plafond d'agents, routage |
+| Roblox annonce son propre agent de playtest | Garder F-RBX-01 simple |
+| Informations sur le MCP Studio et Open Cloud issues du web, non testées | Essai avant chaque lot Roblox |
+| Hooks et remise des messages non essayés | Prototype au début du lot 2 |
+| Vente future du produit | Vérifier d'abord les conditions d'Anthropic |
+
+## 11. Questions ouvertes
+
+1. **Source de vérité du jeu (bloquante).** Soit le code vit sur disque et se synchronise vers Studio : git, worktrees, réservations de fichiers et carte deviennent simples, mais il faut une synchro. Soit les agents modifient la place par le MCP : démarrage immédiat, mais versions et retour en arrière difficiles. Les exigences F-COORD-04, F-VER-01 et F-MAP-01 en dépendent.
+2. Faut-il isoler les agents des skills et du `CLAUDE.md` globaux ?
+3. Liste finale des skills.
+4. Usage strictement personnel ou vente un jour ?
+
+## 12. Jalons
+
+| Jalon | Contenu | Terminé quand |
+|---|---|---|
+| J0 | Réponse à la question 1, essai réel à 2 agents dans Studio | Les deux travaillent sans conflit d'appel |
+| J1 | Grille et confort | F-GRID-01 à 04 validées |
+| J2 | Coordination | Deux agents visant le même script : un seul passe |
+| J3 | Chef d'équipe, tâches, compteur | Un objectif est découpé, approuvé, exécuté, mesuré |
+| J4 | Playtest, modèle de projet, premiers skills | Un petit jeu est construit et passe son playtest |
+| J5 | Relecteur, versions, mémoire, carte | Critères P1 et P2 des sections 6.5 et 7 validés |
+| Ensuite | Exigences P3 | Au cas par cas |
+
+## Sources
+
+- https://docs.vibestarter.pro/en/decouvrir/fonctionnalites/
+- https://create.roblox.com/docs/studio/mcp
+- https://create.roblox.com/docs/studio/mcp-open-cloud
+- https://devforum.roblox.com/t/assistant-updates-studio-built-in-mcp-server-and-playtest-automation/4474643
+- https://about.roblox.com/newsroom/2026/07/build-without-limits-on-roblox
+- https://code.claude.com/docs/en/hooks-guide
