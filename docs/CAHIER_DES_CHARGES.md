@@ -133,8 +133,8 @@ Table de routage par défaut, modifiable :
 | F-BUG-01 | P3 | Chasseur de bugs sur durée limitée | Rapport reproductible, aucune modification non approuvée |
 | F-CAP-01 | P3 | Coller une capture, entourer un problème | L'agent reçoit l'image annotée |
 | F-MOB-01 | P3 | Suivi et validation depuis le téléphone | Accès authentifié, aucun port ouvert sans accord |
-| F-KIT-01 | P3 | Kit de lancement : icône, miniatures, vidéo courte | Fichiers produits avec PhotoCraft, FilmCraft, EffectCraft |
-| F-3D-01 | P3 | Modèles 3D via Blender | Modèle prévisualisé avant import |
+| F-KIT-01 | P3 | Kit de lancement : icône, miniatures, vidéo courte | Fichiers produits avec les logiciels choisis par l'utilisateur |
+| F-3D-01 | P3 | Modèles 3D avec le logiciel 3D choisi par l'utilisateur | Modèle prévisualisé avant import |
 
 Reporté, à réexaminer : synchro TypeScript vers Luau, mode maintenance, aperçu d'animations et d'interfaces hors Studio, génération de musique et de sons, dictée vocale.
 
@@ -206,7 +206,7 @@ Tous écrits depuis zéro.
 
 - Sujets à couvrir : architecture, sécurité, DataStores, performance, tests, interface, typage Luau, boutique, vêtements, direction artistique, icônes, logo, effets, export Roblox, modélisation Blender.
 - Nouveaux : playtest avec verdict, coordination entre agents, réseau et RemoteEvents, monétisation, économie et équilibrage, onboarding, construction de maps, checklist de publication, chef d'équipe et routage.
-- Hors BloxForge : vidéo courte, FilmCraft, EffectCraft, miniatures YouTube, retouche photo et portrait, affiches. Le kit de lancement (F-KIT-01) pourra en réintroduire sous forme maison.
+- Aucun logiciel imposé : les skills fournis décrivent un métier, pas une application (voir section 15).
 
 ## 10. Risques
 
@@ -424,6 +424,26 @@ Exigences pour le serveur :
 - Adresse, clés et base de données réglables, pour déménager en ligne sans changer le code.
 
 Risques acceptés : PC éteint, coupure ou mise à jour de Windows bloque les offres payantes (immédiatement pour une connexion, après 24 heures pour les autres) ; une faille du serveur expose le PC ; les obligations sur les données des acheteurs restent. Un skill lu par l'IA peut être recopié.
+
+## 15. Computer use et neutralité des logiciels (demandé)
+
+### 15.1 Aucun logiciel imposé
+
+Les skills et les blocs fonctionnent avec le logiciel choisi par l'utilisateur (par exemple Photoshop ou autre). PhotoCraft, FilmCraft et EffectCraft ne sont pas utilisés par le produit. Les skills décrivent le métier et le résultat attendu ; le pilotage passe par l'outil disponible : serveur MCP ou API du logiciel, sinon computer use.
+
+### 15.2 Affichage pendant le computer use
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-CU-01 | P2 | Halo de couleur autour de l'écran tant que l'agent contrôle le PC | Visible pendant le contrôle, absent sinon |
+| F-CU-02 | P2 | Application réduite en vue compacte pendant le contrôle | Elle ne masque pas la zone de travail |
+| F-CU-03 | P2 | Halo et vue compacte absents des captures de l'agent et laissant passer ses clics (à vérifier sous Windows) | Une capture montre l'écran sans eux |
+| F-CU-04 | P1 | Indication à l'écran : Échap arrête immédiatement | L'appui arrête toute action en cours, même application en arrière-plan |
+| F-CU-05 | P1 | Un Échap envoyé par l'agent n'est pas confondu avec celui de l'utilisateur | L'agent peut utiliser Échap sans s'arrêter, l'utilisateur garde l'arrêt |
+| F-CU-06 | P1 | Désactivé par défaut, applications autorisées une par une, un seul agent à la fois | Aucune action hors des applications autorisées |
+| F-CU-07 | P1 | Accord avant toute action irréversible ; ni mots de passe ni paiements | Ces actions sont arrêtées avant exécution |
+
+Outil de pilotage sous Windows et sa licence à vérifier.
 
 ## Sources
 
