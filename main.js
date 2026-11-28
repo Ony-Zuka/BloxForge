@@ -78,7 +78,7 @@ ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
 
 app.whenReady().then(() => {
   win = new BrowserWindow({
-    width: 1600, height: 900, backgroundColor: '#101318', title: 'BloxForge',
+    width: 1600, height: 900, backgroundColor: '#100d17', title: 'BloxForge',
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });
@@ -91,12 +91,16 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
-// Self-test: BLOXFORGE_SMOKE=<project folder> starts 2 agents, saves a screenshot there, quits.
+// Self-test: BLOXFORGE_SMOKE=<project folder> starts 2 agents, saves dark and light screenshots there, quits.
 function smoke(project) {
   win.webContents.once('did-finish-load', async () => {
     await win.webContents.executeJavaScript(`openProject(${JSON.stringify(project)}); launch(2)`);
     setTimeout(async () => {
-      fs.writeFileSync(path.join(project, 'smoke.png'), (await win.webContents.capturePage()).toPNG());
+      for (const theme of ['dark', 'light']) {
+        await win.webContents.executeJavaScript(`applyTheme('${theme}'); document.querySelector('.agent textarea').focus()`);
+        await new Promise((done) => setTimeout(done, 500));
+        fs.writeFileSync(path.join(project, `smoke-${theme}.png`), (await win.webContents.capturePage()).toPNG());
+      }
       console.log('agents alive:', agents.size);
       win.close();
     }, 12000);

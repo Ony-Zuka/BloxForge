@@ -3,6 +3,19 @@ const agents = new Map(); // id -> { term, fit, box, state, timer }
 let project = null;
 let nextId = 1;
 
+const TERM_THEMES = {
+  dark: { background: '#0b0911', foreground: '#ece8f5', cursor: '#ff4fa3', selectionBackground: '#8b5cf655' },
+  light: { background: '#f3f0f9', foreground: '#221c30', cursor: '#d6246e', selectionBackground: '#8b5cf640' },
+};
+let theme;
+
+function applyTheme(name) {
+  theme = name;
+  document.documentElement.dataset.theme = name;
+  $('theme').textContent = name === 'dark' ? 'Light' : 'Dark';
+  for (const a of agents.values()) a.term.options.theme = TERM_THEMES[name];
+}
+
 function openProject(dir) {
   project = dir;
   $('path').textContent = dir;
@@ -26,7 +39,7 @@ async function addAgent() {
   box.querySelector('input').value = `Agent ${id}`;
   $('grid').append(box);
 
-  const term = new Terminal({ fontSize: 13, fontFamily: 'Cascadia Mono, Consolas, monospace' });
+  const term = new Terminal({ theme: TERM_THEMES[theme], minimumContrastRatio: 4.5, fontSize: 13, fontFamily: 'Cascadia Mono, Consolas, monospace' });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
   // The slot is the panel's saved conversation: take the lowest free one.
@@ -92,6 +105,13 @@ $('add').onclick = () => {
   localStorage.count = $('count').value;
   launch(Number($('count').value));
 };
+
+$('theme').onclick = () => {
+  localStorage.theme = theme === 'dark' ? 'light' : 'dark';
+  applyTheme(localStorage.theme);
+};
+// Until the user picks one, follow the Windows setting.
+applyTheme(localStorage.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
 
 if (localStorage.count) $('count').value = localStorage.count;
 if (localStorage.project) openProject(localStorage.project);
