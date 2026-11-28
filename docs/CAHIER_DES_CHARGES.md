@@ -398,24 +398,30 @@ Achat unique, prix TTC à tester avec les bêta-testeurs.
 - 12 mois de mises à jour inclus, renouvellement facultatif (prix à fixer). Sans renouvellement, le produit continue de fonctionner.
 - Au lancement, vendre seulement Créateur et Pro : Studio dépend de fonctions tardives et d'au moins deux blocs.
 
-### 14.13 Anti-partage sans serveur (décidé)
+### 14.13 Anti-partage avec serveur sur le PC du vendeur (décidé)
 
-Objectif : aucun frais fixe une fois l'application en vente. Pas de serveur à nous, pas d'IA payée par nous : l'acheteur utilise son abonnement, ses clés ou son modèle local. La commission du revendeur sur chaque vente, les cotisations et les impôts restent.
+Objectif : protections côté serveur, sans frais d'hébergement. Le serveur tourne sur le PC du vendeur. L'acheteur utilise son abonnement, ses clés ou son modèle local : aucune IA payée par nous.
 
 Concerne les offres payantes ; l'offre gratuite ne demande ni compte ni connexion.
 
-- Clé de licence délivrée par le revendeur et activée via son service de licences. Lemon Squeezy propose activation, validation, désactivation et limite d'activations (https://docs.lemonsqueezy.com/api/license-api). État du service, conditions et alternatives à vérifier.
-- PC par licence selon le tableau 14.12, avec libération d'un ancien PC.
+Protections :
+
+- Compte créé à l'achat, connexion par lien à usage unique valable 10 minutes (service d'envoi d'e-mails à choisir).
+- PC par licence selon le tableau 14.12, libération d'un ancien PC, au plus 4 PC différents sur 30 jours.
 - Vérification en ligne à chaque démarrage, 24 heures hors ligne au maximum.
-- Blocs chiffrés, mises à jour réservées aux licences valides, code durci (bytecode, intégrité et fuses Electron).
-- Marquage par acheteur : à vérifier, sa réalisation sans serveur n'est pas établie.
-- Remboursement sous 14 jours et partage ou revente interdits par les conditions de vente. Désactivation d'une clé à la main chez le revendeur.
-- Aucune clé secrète du revendeur ni de signature dans l'application ou sur GitHub.
-- Site et installateurs sur un hébergement gratuit (conditions à vérifier).
+- Fonctions sensibles exécutées et skills servis par morceaux depuis le serveur.
+- Blocs chiffrés, marquage par acheteur, détection d'abus, mises à jour réservées aux licences valides, code durci.
+- Partage et revente interdits, remboursement sous 14 jours qui coupe l'accès.
 
-Abandonné avec le serveur : fonctions sensibles et skills servis à distance, connexion par lien envoyé par e-mail, limite de 4 PC différents sur 30 jours (sauf si le revendeur la propose).
+Exigences pour le serveur :
 
-Limite acceptée : un acheteur motivé peut extraire les blocs, et un skill lu par l'IA peut être recopié.
+- Aucun port ouvert sur la box : accès par un tunnel sortant (Cloudflare Tunnel ou Tailscale Funnel ; gratuité, adresse fixe, nom de domaine et usage commercial à vérifier).
+- Serveur isolé du reste du PC (compte Windows dédié ou machine virtuelle), sans accès aux fichiers personnels.
+- Données des acheteurs réduites au minimum, sauvegardées et chiffrées.
+- Clé secrète de signature hors de l'application et de GitHub.
+- Adresse, clés et base de données réglables, pour déménager en ligne sans changer le code.
+
+Risques acceptés : PC éteint, coupure ou mise à jour de Windows bloque les offres payantes (immédiatement pour une connexion, après 24 heures pour les autres) ; une faille du serveur expose le PC ; les obligations sur les données des acheteurs restent. Un skill lu par l'IA peut être recopié.
 
 ## Sources
 
