@@ -225,7 +225,7 @@ Tous écrits depuis zéro.
 1. Source de vérité du jeu : **décidé**, le code vit sur disque et se synchronise vers Studio. La synchro (outil existant ou maison) reste à choisir au jalon J0.
 2. Faut-il isoler les agents des skills et du `CLAUDE.md` globaux ?
 3. Liste finale des skills.
-4. Quel modèle de vente : achat unique ou abonnement ?
+4. Modèle de vente : **achat unique**, offres provisoires en 14.12.
 
 ## 12. Jalons
 
@@ -376,6 +376,27 @@ Reporté à la fin. Contenu prévu : présentation, démonstration, télécharge
 ### 14.11 Budget et planning
 
 Reporté, au cas par cas. Postes à prévoir : domaine, hébergement, commission du revendeur.
+
+### 14.12 Offres et prix (retenus pour l'instant)
+
+Achat unique, prix TTC à tester avec les bêta-testeurs.
+
+| | Gratuit | Créateur 59 € | Pro 119 € | Studio 199 € |
+|---|---|---|---|---|
+| Agents en grille, coordination | oui | oui | oui | oui |
+| Mode local, skills personnels | oui | oui | oui | oui |
+| Sauvegarde, retour en arrière, protections, compteur de tokens | oui | oui | oui | oui |
+| Blocs inclus | aucun | 1 au choix | 1 au choix | tous |
+| Playtest automatique, modèles de projet | non | oui | oui | oui |
+| Chef d'équipe, routage des modèles | non | non | oui | oui |
+| Relecteur de code, mémoire, carte | non | non | oui | oui |
+| Chasseur de bugs, suivi sur téléphone | non | non | non | oui |
+| Kit de lancement, modèles 3D | non | non | non | oui |
+| PC par licence | sans limite | 2 | 2 | 3 |
+
+- Passage à l'offre supérieure en payant la différence.
+- 12 mois de mises à jour inclus, renouvellement facultatif (prix à fixer). Sans renouvellement, le produit continue de fonctionner.
+- Au lancement, vendre seulement Créateur et Pro : Studio dépend de fonctions tardives et d'au moins deux blocs.
 
 ## Sources
 
