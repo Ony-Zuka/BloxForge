@@ -158,6 +158,24 @@ Affichage construit (2026-11-28), forme seulement :
 
 Reporté, à réexaminer : synchro TypeScript vers Luau, mode maintenance, aperçu d'animations et d'interfaces hors Studio, génération de musique et de sons, dictée vocale.
 
+### 6.6 Accueil, statistiques et confort (demandé)
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-HOME-01 | P1 | Accueil avec types de projets ; Roblox ouvre la liste de nos jeux récents | Un jeu se rouvre en un clic |
+| F-STAT-01 | P2 | Statistiques publiques d'un jeu à partir de son lien ou Place ID, sans clé API | Joueurs, visites, favoris et votes affichés avec l'heure de lecture |
+| F-STAT-02 | P3 | Place ID récupéré depuis Studio : un agent écrit `forge/game.json` (`{"placeId": 123}`), l'application le lit | Aucune saisie pour un jeu publié ouvert dans Studio |
+| F-QOL-01 | P2 | Raccourcis clavier : aller à l'agent 1 à 9, agrandir, lancer | Chaque raccourci marche depuis un terminal sans gêner la saisie |
+| F-QOL-02 | P2 | Renommer un agent (le titre du panneau est déjà modifiable, mais n'est pas enregistré) | Le nom revient après redémarrage |
+| F-QOL-03 | P2 | Prompts favoris à coller en un clic | Le texte arrive dans le terminal choisi sans être envoyé tout seul |
+| F-QOL-04 | P3 | Recherche dans un terminal (demande le paquet `@xterm/addon-search`, accord avant installation) | Une ancienne ligne se retrouve |
+| F-QOL-05 | P1 | Confirmation avant de fermer si des agents travaillent | Aucune fermeture silencieuse pendant un travail |
+| F-QOL-06 | P2 | Notification quand un agent termine : voir F-GRID-03 | Voir F-GRID-03 |
+| F-QOL-07 | P2 | Boutons « ouvrir le dossier du jeu » et « ouvrir Studio » | Les deux s'ouvrent en un clic |
+| F-QOL-08 | P2 | Depuis la roadmap ou la carte, cliquer une tâche copie sa demande pour un agent | La demande contient titre, domaine et détails |
+
+F-HOME-01 et F-STAT-01 : construits (2026-11-28). F-STAT-02 et F-QOL : à faire (session avec Opus).
+
 ## 7. Économie de tokens et qualité
 
 | ID | Pri. | Exigence | Critère d'acceptation |
@@ -497,6 +515,15 @@ Pas fait, car cela demande de la logique (réservé à une session avec Opus) :
 - Barre d'usage : aucune donnée d'usage n'arrive à l'interface.
 - État fiable, dont « attend une réponse » (F-GRID-02) : l'état actuel vient de la seule sortie du terminal.
 - Presets d'équipe (F-GRID-05), consigne à tous (F-GRID-06), dépôt d'images (17.4).
+
+Écrans de démonstration (2026-11-28), valeurs fictives marquées « Demo data », boutons sans effet, données dans `DEMO` (`pages.js`). À brancher (session avec Opus) :
+
+- Barre de contexte et boutons Compact, Clear, Checkpoint sous chaque panneau, limites dans la page Usage (13.6).
+- Tableau des tâches (F-TASK-01).
+- Changements : accepter, refaire, historique (F-VAL-01, F-VER-01).
+- Skills et interrupteurs (13.4).
+- Premier démarrage et modèles (14.4) : rien n'est vérifié, installé ni téléchargé.
+- Computer use (15.2) : aperçu dans la fenêtre seulement. Le vrai halo autour de l'écran demande une fenêtre transparente séparée.
 
 ## 17. Multi-marque (demandé)
 
