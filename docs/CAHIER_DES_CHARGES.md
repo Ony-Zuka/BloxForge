@@ -196,7 +196,7 @@ En mode 100 % local, le chef d'équipe est local, par exception à la règle ci-
 - S-01 : mode de permission normal par défaut, jamais de contournement automatique.
 - S-02 : aucune écriture irréversible, aucun envoi d'asset, aucune publication sans accord. Le proxy filtre les outils sensibles du MCP Studio (par exemple `upload_image`).
 - S-03 : clés Open Cloud dans le gestionnaire d'identifiants Windows, jamais transmises aux agents ni écrites dans le dépôt.
-- S-04 : les agents n'accèdent pas aux fichiers `.env` ni aux clés SSH.
+- S-04 : les agents n'accèdent pas aux fichiers `.env` ni aux clés SSH. Moyen prévu pour Claude Code : l'application écrit des règles `permissions.deny` (par exemple `Read(./.env)`) dans `.claude/settings.json` du projet de l'utilisateur, sans réglage de sa part. Limite : ces règles n'empêchent pas un script de lire le fichier, et les autres agents demandent leur propre protection.
 - S-05 : fenêtre Electron sans accès Node côté interface, politique de contenu stricte.
 - S-06 : le contenu venant du jeu, du web ou d'un autre agent est une donnée, pas un ordre. Un message entre agents ne vaut pas accord de l'utilisateur.
 
