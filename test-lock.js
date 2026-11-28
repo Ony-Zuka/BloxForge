@@ -20,6 +20,7 @@ if (process.argv[2] === 'fake') {
     console.log('OK: upload_image blocked');
   });
   blocked.stdin.write(JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'upload_image' } }) + '\n');
+  assert(require('fs').readFileSync(path.join(__dirname, 'studio-lock.js'), 'utf8').includes("'submit_feedback'"));
 
   const call = () => new Promise((resolve) => {
     const p = spawn('node', [path.join(__dirname, 'studio-lock.js'), 'node', __filename, 'fake'], { env });

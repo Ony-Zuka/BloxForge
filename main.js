@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const pty = require('node-pty');
 const { createTeam, listen } = require('./orchestra');
+const { syncSkills } = require('./skills-sync');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
 const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
@@ -38,17 +39,11 @@ function sessionArgs(project, slot) {
   return ['--session-id', session];
 }
 
+
 // Copies our skills into the game project and returns the launch flags for one agent.
 // role: { master: true } or { worker: name } adds the team server, nothing for a plain agent.
 function prepare(project, id, role) {
-  const skills = path.join(__dirname, 'skills');
-  if (fs.existsSync(skills)) {
-    fs.cpSync(skills, path.join(project, '.claude', 'skills'), {
-      recursive: true,
-      force: false, // never overwrite a skill the user edited in the project
-      filter: (src) => path.basename(src) !== 'README.md',
-    });
-  }
+  syncSkills(path.join(__dirname, 'skills'), path.join(project, '.claude', 'skills'));
   const config = path.join(app.getPath('userData'), `mcp-${id}.json`);
   const mcpServers = { Roblox_Studio: { command: 'node', args: [path.join(__dirname, 'studio-lock.js')] } };
   if (role) {

@@ -7,8 +7,8 @@ const readline = require('readline');
 const { spawn } = require('child_process');
 
 const PIPE = process.env.BLOXFORGE_PIPE || '\\\\.\\pipe\\bloxforge-studio';
-// These reach Roblox's servers (uploads, authenticated Open Cloud calls). Agents never get them.
-const BLOCKED = new Set(['upload_image', 'open_cloud_invoke']);
+// These send things to Roblox (uploads, authenticated Open Cloud calls, feedback reports). Agents never get them.
+const BLOCKED = new Set(['upload_image', 'open_cloud_invoke', 'submit_feedback']);
 const [cmd, ...args] = process.argv.length > 2
   ? process.argv.slice(2)
   : ['cmd.exe', '/c', path.join(process.env.LOCALAPPDATA, 'Roblox', 'mcp.bat')];

@@ -218,6 +218,8 @@ Tous écrits depuis zéro.
 - Nouveaux : playtest avec verdict, coordination entre agents, réseau et RemoteEvents, monétisation, économie et équilibrage, onboarding, construction de maps, checklist de publication, chef d'équipe et routage.
 - Aucun logiciel imposé : les skills fournis décrivent un métier, pas une application (voir section 15).
 
+Socle écrit (2026-11-28) : forge-method, forge-explore, forge-studio, forge-verify, et le banc `node eval/run.js`. Premier essai (2 demandes, 1 tour, sonnet) : écart faible, Claude pose déjà des questions sans skill. Variété et qualité du résultat non mesurées.
+
 ### 9.1 Méthode commune à tous les skills (demandé)
 
 Une demande répétée cent fois ne doit pas donner cent fois le même résultat. Chaque domaine d'un jeu Roblox (icônes, interfaces, modèles 3D, maps, animations, effets, son, code, économie, etc.) suit le même déroulé :
