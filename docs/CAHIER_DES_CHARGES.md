@@ -204,7 +204,7 @@ En mode 100 % local, le chef d'équipe est local, par exception à la règle ci-
 
 Tous écrits depuis zéro.
 
-- Sujets à couvrir : architecture, sécurité, DataStores, performance, tests, interface, typage Luau, boutique, vêtements, direction artistique, icônes, logo, effets, export Roblox, modélisation Blender.
+- Sujets à couvrir : architecture, sécurité, DataStores, performance, tests, interface, typage Luau, boutique, vêtements, direction artistique, icônes, logo, effets, export Roblox, modélisation 3D.
 - Nouveaux : playtest avec verdict, coordination entre agents, réseau et RemoteEvents, monétisation, économie et équilibrage, onboarding, construction de maps, checklist de publication, chef d'équipe et routage.
 - Aucun logiciel imposé : les skills fournis décrivent un métier, pas une application (voir section 15).
 
@@ -252,7 +252,7 @@ Rien dans cette section n'est décidé ni à développer pour l'instant. Si elle
 ### 13.2 Blocs par domaine (vision large)
 
 - Un outil général : un noyau commun et un bloc par domaine. Roblox d'abord, les autres bien plus tard.
-- Domaines envisagés : site web, boutique en ligne, mobile, Godot ou Unity, vidéo courte et identité visuelle, bots Discord, extensions de navigateur, automatisation de bureau, assets Blender.
+- Domaines envisagés : site web, boutique en ligne, mobile, Godot ou Unity, vidéo courte et identité visuelle, bots Discord, extensions de navigateur, automatisation de bureau, assets 3D.
 - Un seul bloc actif par projet, pour éviter les skills lourds ou contradictoires.
 - Séparer le code propre à Roblox du noyau (aujourd'hui `main.js` branche directement le MCP Studio).
 - Nom général possible, BloxForge devenant le bloc Roblox.
