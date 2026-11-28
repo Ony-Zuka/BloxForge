@@ -239,6 +239,56 @@ Tous écrits depuis zéro.
 | J5 | Relecteur, versions, mémoire, carte | Critères P1 et P2 des sections 6.5 et 7 validés |
 | Ensuite | Exigences P3 | Au cas par cas |
 
+## 13. Idées en discussion (propositions à valider)
+
+Rien dans cette section n'est décidé ni à développer pour l'instant. Si elle est retenue, les sections 1, 2, 7 et 9 seront à ajuster.
+
+### 13.1 Adaptateurs d'agents
+
+- Un module par programme agent (Claude Code, OpenCode, Codex) : lancement, modèle et effort, branchement MCP, statut, reprise, comptage, blocage d'actions.
+- Les protections sont imposées par BloxForge (proxy MCP, copie de travail séparée, validation avant application). Les hooks ne sont qu'un complément.
+- Interface à prévoir dès le jalon J1.
+
+### 13.2 Blocs par domaine (vision large)
+
+- Un outil général : un noyau commun et un bloc par domaine. Roblox d'abord, les autres bien plus tard.
+- Domaines envisagés : site web, boutique en ligne, mobile, Godot ou Unity, vidéo courte et identité visuelle, bots Discord, extensions de navigateur, automatisation de bureau, assets Blender.
+- Un seul bloc actif par projet, pour éviter les skills lourds ou contradictoires.
+- Séparer le code propre à Roblox du noyau (aujourd'hui `main.js` branche directement le MCP Studio).
+- Nom général possible, BloxForge devenant le bloc Roblox.
+
+### 13.3 Modèle économique et protection
+
+- Application et mode local gratuits, blocs payants.
+- Vente via un revendeur officiel (Paddle ou Lemon Squeezy, conditions à vérifier).
+- Un acheteur ne doit pouvoir ni partager ni revendre un bloc : licence limitée à un nombre de machines, blocs chiffrés, marquage propre à chaque acheteur, fonctions clés côté serveur, mises à jour réservées aux acheteurs, conditions de licence.
+- Limite : aucune protection n'est totale.
+
+### 13.4 Écran des skills
+
+- Skills fournis : nom, description et interrupteur. Contenu ni visible ni modifiable.
+- Skills de l'utilisateur : ajouter, modifier, supprimer, activer. En cas de conflit, celui de l'utilisateur gagne. Il peut aussi compléter un skill fourni.
+- Réglages par projet, avec avertissement sur le coût en tokens.
+- Les skills payants ne doivent pas être copiés en clair dans `.claude/skills/` (la version v0.1 copie en clair). Piste à essayer : les servir à la demande par un outil BloxForge.
+- Risque : un skill de l'utilisateur peut servir à faire recopier les nôtres.
+
+### 13.5 Commandes des panneaux
+
+Déplacer, agrandir et redémarrer un panneau, taille du texte, consigne envoyée à tous, pause générale, notes.
+
+### 13.6 Barre d'usage
+
+- Par agent : contexte utilisé, durée, nombre d'actions d'outils, tokens estimés.
+- Globalement : limite sur 5 heures et limite hebdomadaire, communes à tous les agents.
+- Boutons Compact, Clear et Checkpoint sur chaque console. Le checkpoint (objectif, décisions, fichiers, reste à faire) est sauvegardé avant tout effacement et réinjectable.
+- Alerte ou checkpoint automatique vers 70 % de contexte. Jamais de Clear automatique sans accord.
+- Limite proche : moins d'agents, ou modèles gratuits et locaux.
+- Compteur écrit par nous, sans code tiers. Données exposées par Claude Code à vérifier.
+
+### 13.7 Autres sujets à discuter
+
+Prix, installation pour un débutant, mises à jour de l'application, système de licence.
+
 ## Sources
 
 - https://docs.vibestarter.pro/en/decouvrir/fonctionnalites/
