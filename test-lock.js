@@ -12,6 +12,15 @@ if (process.argv[2] === 'fake') {
   });
 } else {
   const env = { ...process.env, BLOXFORGE_PIPE: `\\\\.\\pipe\\bloxforge-test-${process.pid}` };
+  // A blocked tool must be answered by the proxy, never reach the server.
+  const blocked = spawn('node', [path.join(__dirname, 'studio-lock.js'), 'node', __filename, 'fake'], { env });
+  readline.createInterface({ input: blocked.stdout }).once('line', (line) => {
+    blocked.stdin.end();
+    assert(JSON.parse(line).error?.message.includes('blocks upload_image'), `not blocked: ${line}`);
+    console.log('OK: upload_image blocked');
+  });
+  blocked.stdin.write(JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'upload_image' } }) + '\n');
+
   const call = () => new Promise((resolve) => {
     const p = spawn('node', [path.join(__dirname, 'studio-lock.js'), 'node', __filename, 'fake'], { env });
     readline.createInterface({ input: p.stdout }).on('line', (line) => {

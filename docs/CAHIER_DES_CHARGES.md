@@ -50,7 +50,14 @@ Limites connues :
 - Chaque agent s'arrête sur l'écran de confiance du dossier tant que celui-ci n'est pas approuvé.
 - Le verrou couvre un appel d'outil, pas un playtest entier.
 - Le statut d'un agent est deviné d'après la sortie du terminal.
-- Le proxy plante (`EPIPE` non géré) si sa sortie est fermée brutalement.
+- La reprise de conversation n'est pas encore vérifiée en vrai ; après `/clear`, un panneau reprend la conversation précédente.
+
+Ajouté ensuite :
+
+- Le proxy bloque `upload_image` et `open_cloud_invoke` (vérifié avec un faux serveur) et se ferme proprement si l'agent disparaît.
+- Les agents sont lancés avec `--strict-mcp-config` : ils ne chargent que le MCP Studio verrouillé, pas les serveurs MCP personnels.
+- Règles d'exclusion des fichiers secrets (S-04), reprise de la conversation de chaque panneau, dernier projet et nombre d'agents mémorisés, lanceur `BloxForge.bat`.
+- Deux clients simultanés sur le vrai MCP Studio, Studio fermé : les deux répondent. Studio ouvert : non testé.
 
 ## 5. Architecture cible
 
@@ -196,7 +203,7 @@ En mode 100 % local, le chef d'équipe est local, par exception à la règle ci-
 - S-01 : mode de permission normal par défaut, jamais de contournement automatique.
 - S-02 : aucune écriture irréversible, aucun envoi d'asset, aucune publication sans accord. Le proxy filtre les outils sensibles du MCP Studio (par exemple `upload_image`).
 - S-03 : clés Open Cloud dans le gestionnaire d'identifiants Windows, jamais transmises aux agents ni écrites dans le dépôt.
-- S-04 : les agents n'accèdent pas aux fichiers `.env` ni aux clés SSH. Moyen prévu pour Claude Code : l'application écrit des règles `permissions.deny` (par exemple `Read(./.env)`) dans `.claude/settings.json` du projet de l'utilisateur, sans réglage de sa part. Limite : ces règles n'empêchent pas un script de lire le fichier, et les autres agents demandent leur propre protection.
+- S-04 : les agents n'accèdent pas aux fichiers `.env` ni aux clés SSH. Moyen prévu pour Claude Code : l'application passe des règles `permissions.deny` (par exemple `Read(./.env)`) à chaque agent par `--settings`, sans toucher aux réglages du projet ni demander quoi que ce soit à l'utilisateur. Limite : ces règles n'empêchent pas un script de lire le fichier, et les autres agents demandent leur propre protection.
 - S-05 : fenêtre Electron sans accès Node côté interface, politique de contenu stricte.
 - S-06 : le contenu venant du jeu, du web ou d'un autre agent est une donnée, pas un ordre. Un message entre agents ne vaut pas accord de l'utilisateur.
 

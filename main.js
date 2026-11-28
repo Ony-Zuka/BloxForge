@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
 const pty = require('node-pty');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
@@ -9,7 +10,31 @@ const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
 const agents = new Map();
 let win;
 
-// Copies our skills into the game project and returns the MCP config for its agents.
+// Secrets no agent may read. Passed with --settings so the project's own settings file is left alone.
+const DENY = ['Read(./.env)', 'Read(./.env.*)', 'Read(./**/.env)', 'Read(./**/.env.*)',
+  'Read(./**/*.key)', 'Read(./**/*.pem)', 'Read(~/.ssh/**)'];
+
+const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; } };
+
+const hasTranscript = (session) => {
+  const root = path.join(os.homedir(), '.claude', 'projects');
+  return fs.existsSync(root) && fs.readdirSync(root).some((d) => fs.existsSync(path.join(root, d, `${session}.jsonl`)));
+};
+
+// Each panel keeps its conversation: resume it if it exists, otherwise start it under a known id.
+// ponytail: after /clear the panel resumes the earlier conversation. Track ids with a hook if it matters.
+function sessionArgs(project, slot) {
+  const file = path.join(app.getPath('userData'), 'sessions.json');
+  const all = readJson(file);
+  const saved = all[project]?.[slot];
+  if (saved && hasTranscript(saved)) return ['--resume', saved];
+  const session = crypto.randomUUID();
+  (all[project] ??= {})[slot] = session;
+  fs.writeFileSync(file, JSON.stringify(all));
+  return ['--session-id', session];
+}
+
+// Copies our skills into the game project and returns the launch flags for its agents.
 function prepare(project) {
   const skills = path.join(__dirname, 'skills');
   if (fs.existsSync(skills)) {
@@ -23,7 +48,10 @@ function prepare(project) {
   fs.writeFileSync(config, JSON.stringify({
     mcpServers: { Roblox_Studio: { command: 'node', args: [path.join(__dirname, 'studio-lock.js')] } },
   }));
-  return config;
+  const settings = path.join(app.getPath('userData'), 'settings.json');
+  fs.writeFileSync(settings, JSON.stringify({ permissions: { deny: DENY } }));
+  // Strict: only our MCP servers, so no unlocked Studio server or personal tool slips in.
+  return ['--mcp-config', config, '--strict-mcp-config', '--settings', settings];
 }
 
 const send = (channel, ...args) => {
@@ -35,8 +63,8 @@ ipcMain.handle('pick', async () => {
   return r.canceled ? null : r.filePaths[0];
 });
 
-ipcMain.handle('start', (_e, id, project, cols, rows) => {
-  const term = pty.spawn(CLAUDE, ['--mcp-config', prepare(project)], {
+ipcMain.handle('start', (_e, id, project, slot, cols, rows) => {
+  const term = pty.spawn(CLAUDE, [...prepare(project), ...sessionArgs(project, slot)], {
     cwd: project, cols, rows, name: 'xterm-256color', env: process.env,
   });
   agents.set(id, term);

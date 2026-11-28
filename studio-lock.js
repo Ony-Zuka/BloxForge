@@ -7,12 +7,18 @@ const readline = require('readline');
 const { spawn } = require('child_process');
 
 const PIPE = process.env.BLOXFORGE_PIPE || '\\\\.\\pipe\\bloxforge-studio';
+// These reach Roblox's servers (uploads, authenticated Open Cloud calls). Agents never get them.
+const BLOCKED = new Set(['upload_image', 'open_cloud_invoke']);
 const [cmd, ...args] = process.argv.length > 2
   ? process.argv.slice(2)
   : ['cmd.exe', '/c', path.join(process.env.LOCALAPPDATA, 'Roblox', 'mcp.bat')];
 
 const server = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'inherit'] });
 server.on('exit', (code) => process.exit(code ?? 1));
+process.on('exit', () => server.kill());
+// The agent is gone: leave quietly instead of crashing on EPIPE.
+process.stdout.on('error', () => process.exit(0));
+server.stdin.on('error', () => process.exit(1));
 
 const acquire = () => new Promise((resolve, reject) => {
   const lock = net.createServer();
@@ -33,6 +39,12 @@ const release = (id) => { pending.get(id)?.(); pending.delete(id); };
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const msg = parse(line);
   if (msg.method === 'tools/call') {
+    if (BLOCKED.has(msg.params?.name)) {
+      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, error: {
+        code: -32000, message: `BloxForge blocks ${msg.params.name}. Ask the user to do it.`,
+      } }) + '\n');
+      return;
+    }
     queue = queue.then(async () => {
       const lock = await acquire();
       await new Promise((done) => {

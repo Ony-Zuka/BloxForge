@@ -29,7 +29,11 @@ async function addAgent() {
   const term = new Terminal({ fontSize: 13, fontFamily: 'Cascadia Mono, Consolas, monospace' });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
-  const agent = { term, fit, box, state: box.querySelector('.state'), timer: 0 };
+  // The slot is the panel's saved conversation: take the lowest free one.
+  const used = new Set([...agents.values()].map((a) => a.slot));
+  let slot = 0;
+  while (used.has(slot)) slot++;
+  const agent = { term, fit, box, slot, state: box.querySelector('.state'), timer: 0 };
   agents.set(id, agent);
   layout();
 
@@ -48,7 +52,7 @@ async function addAgent() {
   };
 
   try {
-    await forge.start(id, project, term.cols, term.rows);
+    await forge.start(id, project, slot, term.cols, term.rows);
     setState(agent, 'ready', false);
   } catch (e) {
     term.writeln(`Launch failed: ${e.message}`);
@@ -80,6 +84,14 @@ forge.onExit((id) => {
 
 $('open').onclick = async () => {
   const dir = await forge.pick();
-  if (dir) openProject(dir);
+  if (!dir) return;
+  localStorage.project = dir;
+  openProject(dir);
 };
-$('add').onclick = () => launch(Number($('count').value));
+$('add').onclick = () => {
+  localStorage.count = $('count').value;
+  launch(Number($('count').value));
+};
+
+if (localStorage.count) $('count').value = localStorage.count;
+if (localStorage.project) openProject(localStorage.project);
