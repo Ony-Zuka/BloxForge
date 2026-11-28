@@ -4,11 +4,15 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const pty = require('node-pty');
+const { createTeam, listen } = require('./orchestra');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
 const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
 const agents = new Map();
 let win;
+const TEAM_PIPE = `\\\\.\\pipe\\bloxforge-team-${process.pid}`;
+let master = null; // { id, project }
+let answerPlan = null;
 
 // Secrets no agent may read. Passed with --settings so the project's own settings file is left alone.
 const DENY = ['Read(./.env)', 'Read(./.env.*)', 'Read(./**/.env)', 'Read(./**/.env.*)',
@@ -34,8 +38,9 @@ function sessionArgs(project, slot) {
   return ['--session-id', session];
 }
 
-// Copies our skills into the game project and returns the launch flags for its agents.
-function prepare(project) {
+// Copies our skills into the game project and returns the launch flags for one agent.
+// role: { master: true } or { worker: name } adds the team server, nothing for a plain agent.
+function prepare(project, id, role) {
   const skills = path.join(__dirname, 'skills');
   if (fs.existsSync(skills)) {
     fs.cpSync(skills, path.join(project, '.claude', 'skills'), {
@@ -44,10 +49,15 @@ function prepare(project) {
       filter: (src) => path.basename(src) !== 'README.md',
     });
   }
-  const config = path.join(app.getPath('userData'), 'mcp.json');
-  fs.writeFileSync(config, JSON.stringify({
-    mcpServers: { Roblox_Studio: { command: 'node', args: [path.join(__dirname, 'studio-lock.js')] } },
-  }));
+  const config = path.join(app.getPath('userData'), `mcp-${id}.json`);
+  const mcpServers = { Roblox_Studio: { command: 'node', args: [path.join(__dirname, 'studio-lock.js')] } };
+  if (role) {
+    mcpServers.team = {
+      command: 'node', args: [path.join(__dirname, 'team.js')],
+      env: { BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_WORKER: role.worker || '' },
+    };
+  }
+  fs.writeFileSync(config, JSON.stringify({ mcpServers }));
   const settings = path.join(app.getPath('userData'), 'settings.json');
   fs.writeFileSync(settings, JSON.stringify({ permissions: { deny: DENY } }));
   // Strict: only our MCP servers, so no unlocked Studio server or personal tool slips in.
@@ -58,18 +68,69 @@ const send = (channel, ...args) => {
   if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
 };
 
+const team = createTeam({
+  approve: (tasks, max) => new Promise((resolve) => {
+    answerPlan = resolve;
+    send('plan', tasks, max);
+  }),
+  launch: (w) => send('spawn', { worker: w.name, title: w.title, model: w.model, effort: w.effort, project: master.project }),
+});
+const settlePlan = (ok) => { answerPlan?.(ok); answerPlan = null; };
+ipcMain.on('plan-answer', (_e, ok) => settlePlan(ok === true));
+
+// The brief goes in a file, so no text from the master ever becomes a command-line argument.
+function writeBrief(project, w) {
+  const dir = path.join(project, '.claude', 'bloxforge');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, '.gitignore'), '*\n');
+  const name = `${w.name}-${Date.now()}.md`;
+  fs.writeFileSync(path.join(dir, name), `# ${w.title}\n\n${w.brief}\n\nWhen you are finished, or cannot finish, call report_done.\n`);
+  return `.claude/bloxforge/${name}`;
+}
+
+// Command line for one panel. Workers get a fresh conversation and normal permissions.
+function agentArgs(project, id, slot, role) {
+  const args = prepare(project, id, role);
+  if (role?.worker) {
+    const w = team.worker(role.worker);
+    return [...args, '--session-id', crypto.randomUUID(), '--model', w.model, '--effort', w.effort,
+      '--allowedTools', 'mcp__team__report_done', '--', `Read ${writeBrief(project, w)} and do the task in it.`];
+  }
+  if (role?.master) {
+    return [...args, ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),
+      '--allowedTools', 'mcp__team__propose_workers,mcp__team__get_workers'];
+  }
+  return [...args, ...sessionArgs(project, slot)];
+}
+
 ipcMain.handle('pick', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
   return r.canceled ? null : r.filePaths[0];
 });
 
-ipcMain.handle('start', (_e, id, project, slot, cols, rows) => {
-  const term = pty.spawn(CLAUDE, [...prepare(project), ...sessionArgs(project, slot)], {
-    cwd: project, cols, rows, name: 'xterm-256color', env: process.env,
-  });
+ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
+  if (role?.master) {
+    if (master) throw new Error('A master is already running');
+    team.setMax(role.max);
+  }
+  let term;
+  try {
+    term = pty.spawn(CLAUDE, agentArgs(project, id, slot, role), {
+      cwd: project, cols, rows, name: 'xterm-256color', env: process.env,
+    });
+  } catch (e) {
+    if (role?.worker) team.exited(role.worker);
+    throw e;
+  }
+  if (role?.master) master = { id, project };
   agents.set(id, term);
   term.onData((d) => send('data', id, d));
-  term.onExit(() => { agents.delete(id); send('exit', id); });
+  term.onExit(() => {
+    agents.delete(id);
+    if (role?.worker) team.exited(role.worker);
+    if (master?.id === id) { master = null; settlePlan(false); send('plan', null); }
+    send('exit', id);
+  });
 });
 
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
@@ -77,6 +138,7 @@ ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));
 ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
 
 app.whenReady().then(() => {
+  listen(TEAM_PIPE, team);
   win = new BrowserWindow({
     width: 1600, height: 900, backgroundColor: '#100d17', title: 'BloxForge',
     autoHideMenuBar: true,
@@ -91,18 +153,31 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
-// Self-test: BLOXFORGE_SMOKE=<project folder> starts 2 agents, saves dark and light screenshots there, quits.
+// Self-test: BLOXFORGE_SMOKE=<project folder> starts 2 agents and a master, approves a one-worker
+// plan, saves screenshots there, quits. Nothing is sent to a model from an untrusted folder.
 function smoke(project) {
+  const page = (js) => win.webContents.executeJavaScript(js);
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const shot = async (name) => fs.writeFileSync(path.join(project, `smoke-${name}.png`), (await win.webContents.capturePage()).toPNG());
   win.webContents.once('did-finish-load', async () => {
-    await win.webContents.executeJavaScript(`openProject(${JSON.stringify(project)}); launch(2)`);
-    setTimeout(async () => {
-      for (const theme of ['dark', 'light']) {
-        await win.webContents.executeJavaScript(`applyTheme('${theme}'); document.querySelector('.agent textarea').focus()`);
-        await new Promise((done) => setTimeout(done, 500));
-        fs.writeFileSync(path.join(project, `smoke-${theme}.png`), (await win.webContents.capturePage()).toPNG());
-      }
-      console.log('agents alive:', agents.size);
-      win.close();
-    }, 12000);
+    await page(`openProject(${JSON.stringify(project)}); launch(2)`);
+    await page(`$('master').click()`);
+    await wait(10000);
+    const plan = team.handle({ tool: 'propose_workers', args: { tasks: [
+      { title: 'Shop', brief: 'Build the shop screen.\n<b>shown as text</b>', model: 'haiku', effort: 'low', reason: 'self-test' },
+    ] } });
+    await wait(500);
+    await shot('plan');
+    console.log('focused button:', await page('document.activeElement.id'));
+    await page(`$('plan-yes').click()`);
+    console.log(await plan);
+    await wait(8000);
+    for (const theme of ['dark', 'light']) {
+      await page(`applyTheme('${theme}'); document.querySelector('.agent textarea').focus()`);
+      await wait(500);
+      await shot(theme);
+    }
+    console.log('agents alive:', agents.size);
+    win.close();
   });
 }

@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test-lock.js"
+    "test": "node test-lock.js && node test-team.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

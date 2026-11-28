@@ -20,6 +20,7 @@ function openProject(dir) {
   project = dir;
   $('path').textContent = dir;
   $('add').disabled = false;
+  $('master').disabled = [...agents.values()].some((a) => a.role?.master);
 }
 
 function layout() {
@@ -31,12 +32,14 @@ function setState(agent, text, busy) {
   agent.state.classList.toggle('busy', busy);
 }
 
-async function addAgent() {
+// role: { master, max } or { worker, title, model, effort, project }, nothing for a plain agent.
+async function addAgent(role) {
   const id = nextId++;
   const box = document.createElement('section');
   box.className = 'agent';
   box.innerHTML = '<div class="bar"><input><span class="state"></span><button title="Close agent">x</button></div><div class="term"></div>';
-  box.querySelector('input').value = `Agent ${id}`;
+  box.querySelector('input').value = role?.master ? 'Master'
+    : role?.worker ? `${role.worker} ${role.title} (${role.model}, ${role.effort})` : `Agent ${id}`;
   $('grid').append(box);
 
   const term = new Terminal({ theme: TERM_THEMES[theme], minimumContrastRatio: 4.5, fontSize: 13, fontFamily: 'Cascadia Mono, Consolas, monospace' });
@@ -44,10 +47,14 @@ async function addAgent() {
   term.loadAddon(fit);
   // The slot is the panel's saved conversation: take the lowest free one.
   const used = new Set([...agents.values()].map((a) => a.slot));
-  let slot = 0;
-  while (used.has(slot)) slot++;
-  const agent = { term, fit, box, slot, state: box.querySelector('.state'), timer: 0 };
+  let slot = null;
+  if (!role) {
+    slot = 0;
+    while (used.has(slot)) slot++;
+  }
+  const agent = { term, fit, box, slot, role, state: box.querySelector('.state'), timer: 0 };
   agents.set(id, agent);
+  if (role?.master) $('master').disabled = true;
   layout();
 
   const host = box.querySelector('.term');
@@ -61,11 +68,12 @@ async function addAgent() {
     term.dispose();
     box.remove();
     agents.delete(id);
+    if (role?.master) $('master').disabled = false;
     layout();
   };
 
   try {
-    await forge.start(id, project, slot, term.cols, term.rows);
+    await forge.start(id, role?.project || project, slot, term.cols, term.rows, role);
     setState(agent, 'ready', false);
   } catch (e) {
     term.writeln(`Launch failed: ${e.message}`);
@@ -93,7 +101,35 @@ forge.onExit((id) => {
   if (!agent) return;
   clearTimeout(agent.timer);
   setState(agent, 'stopped', false);
+  if (agent.role?.master) $('master').disabled = false;
 });
+
+$('master').onclick = () => addAgent({ master: true, max: Number($('count').value) });
+forge.onSpawn((spec) => addAgent(spec));
+
+function answerPlan(ok) {
+  $('plan').close();
+  forge.answerPlan(ok);
+}
+// tasks = null: the master is gone, drop the question.
+forge.onPlan((tasks, max) => {
+  if (!tasks) return $('plan').close();
+  $('plan-title').textContent = `Master plan: ${tasks.length} worker(s), limit ${max}`;
+  $('plan-tasks').replaceChildren(...tasks.map((t) => {
+    const item = document.createElement('article');
+    for (const [tag, text] of [['strong', `${t.title} (${t.model}, ${t.effort})`], ['div', `Why: ${t.reason}`], ['pre', t.brief]]) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      item.append(el);
+    }
+    return item;
+  }));
+  $('plan').showModal();
+  $('plan-no').focus(); // an Enter typed for a terminal must not approve
+});
+$('plan-yes').onclick = () => answerPlan(true);
+$('plan-no').onclick = () => answerPlan(false);
+$('plan').oncancel = () => forge.answerPlan(false);
 
 $('open').onclick = async () => {
   const dir = await forge.pick();

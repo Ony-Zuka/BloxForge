@@ -118,7 +118,7 @@ Table de routage par défaut, modifiable :
 | F-ORCH-05 | P1 | Le chef ne peut jamais répondre à une demande de permission d'un ouvrier | Seul l'utilisateur valide ; aucun texte du chef n'est tapé pendant qu'une demande est affichée |
 | F-TASK-01 | P2 | Tableau : à faire, en cours, à relire, validé | Le tableau suit l'état réel des ouvriers |
 
-Agent maître : demandé et confirmé par l'utilisateur. Pas encore construit.
+Agent maître : première version construite (F-ORCH-01, 02, 04, 05). La montée de niveau (F-ORCH-03) est une simple consigne au chef, non imposée par l'application. Tableau des tâches (F-TASK-01) non construit. Pas encore essayé avec un vrai travail.
 
 ### 6.4 Roblox (lot 4)
 

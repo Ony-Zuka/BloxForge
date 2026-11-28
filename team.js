@@ -1,0 +1,55 @@
+// MCP server (stdio) for the master and its workers. It only forwards to the app, which decides.
+const net = require('net');
+const readline = require('readline');
+const { MODELS, EFFORTS } = require('./orchestra');
+
+const PIPE = process.env.BLOXFORGE_TEAM_PIPE;
+const WORKER = process.env.BLOXFORGE_WORKER || '';
+
+const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties) });
+const string = { type: 'string' };
+
+const TOOLS = WORKER ? [{
+  name: 'report_done',
+  description: 'Tell the master your task is over. Call it once, at the end.',
+  inputSchema: object({ success: { type: 'boolean' }, summary: { type: 'string', description: 'What changed, what you verified, what is left' } }),
+}] : [{
+  name: 'propose_workers',
+  description: 'Show the user a plan. Workers start only if the user approves it.',
+  inputSchema: object({ tasks: { type: 'array', items: object({
+    title: string,
+    brief: { type: 'string', description: 'Complete instructions: the worker knows nothing of your conversation' },
+    model: { type: 'string', enum: MODELS },
+    effort: { type: 'string', enum: EFFORTS },
+    reason: { type: 'string', description: 'Why this model and effort' },
+  }) } }),
+}, {
+  name: 'get_workers',
+  description: 'Status and reports of the workers. wait=true waits up to 50 s for a change.',
+  inputSchema: { type: 'object', properties: { wait: { type: 'boolean' } } },
+}];
+
+const ask = (tool, args) => new Promise((resolve) => {
+  const failed = () => resolve({ text: 'BloxForge is not reachable', isError: true });
+  const socket = net.connect(PIPE, () => socket.write(JSON.stringify({ tool, args, worker: WORKER }) + '\n'));
+  socket.on('error', failed).on('close', failed); // ignored if a reply came first
+  readline.createInterface({ input: socket }).once('line', (line) => resolve(JSON.parse(line)));
+});
+
+const send = (id, body) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, ...body }) + '\n');
+
+readline.createInterface({ input: process.stdin }).on('line', async (line) => {
+  let msg;
+  try { msg = JSON.parse(line); } catch { return; }
+  if (msg.id === undefined) return; // notification
+  if (msg.method === 'initialize') {
+    return send(msg.id, { result: { protocolVersion: msg.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'team', version: '1' } } });
+  }
+  if (msg.method === 'ping') return send(msg.id, { result: {} });
+  if (msg.method === 'tools/list') return send(msg.id, { result: { tools: TOOLS } });
+  if (msg.method === 'tools/call') {
+    const { text, isError } = await ask(msg.params.name, msg.params.arguments);
+    return send(msg.id, { result: { content: [{ type: 'text', text }], isError: !!isError } });
+  }
+  send(msg.id, { error: { code: -32601, message: 'Method not found' } });
+});

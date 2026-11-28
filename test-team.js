@@ -1,0 +1,52 @@
+// node test-team.js : the master's limits hold whatever the model asks for.
+const assert = require('assert');
+const readline = require('readline');
+const path = require('path');
+const { spawn } = require('child_process');
+const { createTeam, listen } = require('./orchestra');
+
+const task = { title: 'Shop', brief: 'Build the shop', model: 'sonnet', effort: 'medium', reason: 'bounded' };
+
+(async () => {
+  const launched = [];
+  let answer = false;
+  const team = createTeam({ approve: async () => answer, launch: (w) => launched.push(w) });
+  const propose = (tasks) => team.handle({ tool: 'propose_workers', args: { tasks } });
+  team.setMax(1);
+
+  assert((await propose([task])).includes('refused'));
+  answer = true;
+  await assert.rejects(propose([task, task]), /Limit is 1/);
+  await assert.rejects(propose([{ ...task, model: '--print' }]), /model/);
+  await assert.rejects(propose([{ ...task, effort: 'huge' }]), /effort/);
+  await assert.rejects(team.handle({ tool: 'propose_workers', args: { tasks: [task] }, worker: 'w1' }), /not allowed/);
+  assert.strictEqual(launched.length, 0);
+  console.log('OK: refusal, cap, bad model or effort, worker cannot propose');
+
+  // Real MCP server and pipe, as the app runs them.
+  const pipe = `\\\\.\\pipe\\bloxforge-team-test-${process.pid}`;
+  const server = listen(pipe, team);
+  const mcp = (worker) => {
+    const p = spawn('node', [path.join(__dirname, 'team.js')], { env: { ...process.env, BLOXFORGE_TEAM_PIPE: pipe, BLOXFORGE_WORKER: worker } });
+    const lines = readline.createInterface({ input: p.stdout });
+    const call = (method, params) => new Promise((resolve) => {
+      lines.once('line', (line) => resolve(JSON.parse(line).result));
+      p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) + '\n');
+    });
+    return { call, tool: (name, args) => call('tools/call', { name, arguments: args }), end: () => p.stdin.end() };
+  };
+  const master = mcp('');
+  assert.deepStrictEqual((await master.call('tools/list')).tools.map((t) => t.name), ['propose_workers', 'get_workers']);
+  assert((await master.tool('propose_workers', { tasks: [task] })).content[0].text.startsWith('Approved'));
+  assert.strictEqual(launched.length, 1);
+  const worker = mcp(launched[0].name);
+  const waited = master.tool('get_workers', { wait: true });
+  await new Promise((done) => setTimeout(done, 300));
+  await worker.tool('report_done', { success: true, summary: 'shop built' });
+  assert((await waited).content[0].text.includes('done\nshop built'));
+  await assert.rejects(propose([task]), /Limit is 1/); // still open: counts
+  team.exited(launched[0].name);
+  assert((await propose([task])).startsWith('Approved'));
+  console.log('OK: MCP plan, report, cap frees when a worker closes');
+  master.end(); worker.end(); server.close();
+})();

@@ -29,6 +29,13 @@
     .state { font-size: 12px; color: var(--muted); }
     .state.busy { color: var(--accent); }
     .term { flex: 1; min-height: 0; padding: 6px; }
+    dialog { width: min(720px, 90vw); background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: 12px; }
+    dialog::backdrop { background: #0009; }
+    #plan-tasks { max-height: 55vh; overflow: auto; }
+    #plan-tasks article { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+    #plan-tasks pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--term); padding: 8px; border-radius: 8px; }
+    .note { color: var(--muted); font-size: 12px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; }
   </style>
 </head>
 <body>
@@ -38,9 +45,16 @@
     <span id="path">No project</span>
     <label>Agents <input id="count" type="number" min="1" max="16" value="2"></label>
     <button id="add" disabled>Launch</button>
+    <button id="master" disabled title="One agent that leads the others. Its worker limit is the Agents number.">Master</button>
     <button id="theme" title="Switch theme"></button>
   </header>
   <main id="grid"></main>
+  <dialog id="plan">
+    <h3 id="plan-title"></h3>
+    <div id="plan-tasks"></div>
+    <p class="note">Refuse and tell the master what to change if something is wrong. Each worker still asks you for its own permissions.</p>
+    <div class="actions"><button id="plan-no">Refuse</button><button id="plan-yes">Approve and launch</button></div>
+  </dialog>
   <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
   <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
   <script src="renderer.js"></script>
