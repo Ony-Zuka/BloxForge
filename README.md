@@ -6,10 +6,10 @@ A grid of Claude Code agents to build a Roblox game.
 Windows 10/11, Node.js, Claude Code signed in, Roblox Studio with its MCP server enabled.
 
 ## Run
-Double-click `BloxForge.bat`, or:
-
     npm install
-    npm start
+    npm run build
+
+Then double-click `dist/BloxForge/BloxForge.exe`. Build again after a code change. While working on the code: `npm start`.
 
 ## Test
     npm test

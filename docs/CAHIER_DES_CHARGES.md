@@ -56,7 +56,7 @@ Ajouté ensuite :
 
 - Le proxy bloque `upload_image` et `open_cloud_invoke` (vérifié avec un faux serveur) et se ferme proprement si l'agent disparaît.
 - Les agents sont lancés avec `--strict-mcp-config` : ils ne chargent que le MCP Studio verrouillé, pas les serveurs MCP personnels.
-- Règles d'exclusion des fichiers secrets (S-04), reprise de la conversation de chaque panneau, dernier projet et nombre d'agents mémorisés, lanceur `BloxForge.bat`.
+- Règles d'exclusion des fichiers secrets (S-04), reprise de la conversation de chaque panneau, dernier projet et nombre d'agents mémorisés, lanceur `dist/BloxForge/BloxForge.exe` (`npm run build` ; dossier non installable, icône Electron : installateur et icône à faire avant la vente), barre de titre aux couleurs de l'app.
 - Deux clients simultanés sur le vrai MCP Studio, Studio fermé : les deux répondent. Studio ouvert : non testé.
 
 ## 5. Architecture cible

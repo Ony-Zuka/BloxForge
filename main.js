@@ -113,6 +113,8 @@ ipcMain.on('watch-game', (_e, project) => {
   push();
 });
 
+ipcMain.on('title-bar', (_e, color, symbolColor) => win.setTitleBarOverlay({ color, symbolColor }));
+
 ipcMain.handle('stats', (_e, text) => fetchStats(String(text).slice(0, 300)));
 
 ipcMain.handle('pick', async () => {
@@ -156,6 +158,9 @@ app.whenReady().then(() => {
   win = new BrowserWindow({
     width: 1600, height: 900, backgroundColor: '#100d17', title: 'BloxForge',
     autoHideMenuBar: true, minWidth: 900, minHeight: 600,
+    // No Windows title bar or accent border: only the three window buttons, in the app's colors.
+    titleBarStyle: 'hidden', accentColor: false,
+    titleBarOverlay: { color: '#100d17', symbolColor: '#ece8f5', height: 37 },
     show: false, // shown once painted, so a light theme does not flash dark
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });

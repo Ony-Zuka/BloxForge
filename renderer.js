@@ -14,6 +14,8 @@ const AGENT_COLORS = ['#ff4fa3', '#38a9c4', '#f08a3c', '#3dac6a', '#a678e0', '#e
 function applyTheme(name) {
   theme = name;
   document.documentElement.dataset.theme = name;
+  const css = getComputedStyle(document.documentElement);
+  forge.titleBar(css.getPropertyValue('--bg').trim(), css.getPropertyValue('--text').trim());
   $('theme').textContent = name === 'dark' ? 'Light theme' : 'Dark theme';
   for (const a of agents.values()) a.term.options.theme = TERM_THEMES[name];
 }
