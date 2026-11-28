@@ -289,6 +289,94 @@ Déplacer, agrandir et redémarrer un panneau, taille du texte, consigne envoyé
 
 Prix, installation pour un débutant, mises à jour de l'application, système de licence.
 
+## 14. Produit, vente et exploitation
+
+Informations du web consultées le 2026-11-28. Les points "à vérifier" ne sont pas confirmés.
+
+### 14.1 Public visé (décidé)
+
+Tout le monde : débutants, développeurs confirmés, créateurs de sites. Conséquence proposée : un mode simple par défaut, pensé pour un débutant, et un mode avancé qui montre tous les réglages.
+
+### 14.2 Concurrents et différence
+
+| Produit | Constat |
+|---|---|
+| VibeStarter | 147 € TTC une fois, options 29 et 59 € par mois. Machine Linux embarquée, 5 agents pris en charge (Claude Code, Codex, Grok Build, Antigravity, OpenCode), playtests, Blender, banque d'assets, Windows et macOS |
+| open-ro | Annoncé gratuit, open source, local, modèle au choix (à vérifier) |
+| RoAgent | Application et plugin Studio, abonnement Claude ou ChatGPT (à vérifier) |
+| Superbullet AI | Application Windows, plugin Studio et Rojo (à vérifier) |
+| Rebirth | 25 $ par mois avec crédits (à vérifier) |
+
+Différence proposée, à valider : application gratuite et blocs payants ; plusieurs domaines et pas seulement Roblox ; choix du modèle et de l'effort par tâche avec économie de tokens ; mode local adapté à la machine ; skills de l'utilisateur ajoutables et skills fournis désactivables ; installation légère, sans machine virtuelle.
+
+Les modèles gratuits ou locaux ne suffisent pas à se différencier : VibeStarter et open-ro en proposent déjà une forme.
+
+### 14.3 Parcours utilisateur
+
+Reporté : à rédiger une fois les fonctions en place.
+
+### 14.4 Écrans (proposition)
+
+| Écran | Contenu |
+|---|---|
+| Premier démarrage | Vérification de la machine et des outils manquants, emplacement des données, mode (abonnement, gratuit, local) |
+| Accueil | Projets récents, nouveau projet, bloc du projet |
+| Espace de travail | Grille d'agents, barre d'usage, commandes des panneaux |
+| Tâches | Plan à approuver, tableau d'avancement |
+| Changements | Modifications par agent, accepter ou refaire, historique et retour en arrière |
+| Skills et blocs | Liste, interrupteurs, skills personnels, blocs achetés |
+| Modèles | Modèles en ligne, clés gratuites, modèles locaux |
+| Réglages | Données, performance, permissions, langue, mises à jour, licence |
+| Aide | Documentation, journal d'erreurs, signaler un bug |
+
+### 14.5 Performance et fiabilité (décidé : optimiser au maximum)
+
+Cibles proposées, à mesurer avant d'être figées :
+
+- Démarrage de l'application en moins de 3 secondes sur la machine de développement.
+- Mémoire et processeur de l'application et de chaque agent mesurés et affichés.
+- Nombre d'agents conseillé selon la RAM libre, avec avertissement au-delà.
+- Panneaux non visibles : affichage suspendu, agent toujours actif.
+- Plantage ou redémarrage : reprise des sessions, des tâches et des réservations libérées.
+- Sauvegarde automatique du projet avant tout travail d'agent (à avancer avant J5).
+
+### 14.6 Données (décidé : choix de l'utilisateur)
+
+- Emplacement choisi au premier démarrage, modifiable ensuite dans les réglages.
+- Au changement, proposition de déplacer les fichiers : copie, vérification, puis suppression de l'ancien emplacement après accord.
+- Proposition de stockage : tâches, mémoire, consommation, checkpoints, historique et réglages en local. Les clés restent dans le gestionnaire d'identifiants Windows et ne sont pas déplacées.
+- Aucun envoi à un serveur par défaut. Export et suppression complète possibles.
+
+### 14.7 Tests (décidé : faits par nous)
+
+Liste de vérification et tâches de référence jouées avant chaque version, dont une installation sur un PC sans outils de développement.
+
+### 14.8 Site web
+
+Reporté à la fin. Contenu prévu : présentation, démonstration, téléchargement, achat, compte acheteur, documentation, support.
+
+### 14.9 Distribution (recommandation)
+
+- Un seul installateur `.exe` (outil envisagé : electron-builder, à vérifier avec node-pty).
+- Ne pas exiger Node.js chez l'acheteur : lancer le proxy avec le Node d'Electron (à essayer).
+- Claude Code, Roblox Studio et les modèles : détectés, installés par leurs sources officielles après accord.
+- Signature : la signature Azure de Microsoft n'est pas ouverte aux particuliers de l'Union européenne. Options : certificat OV (environ 150 à 500 $ par an selon les pages Microsoft) ou Microsoft Store (compatibilité à vérifier). Un avertissement SmartScreen reste possible au début avec un certificat OV.
+- Mises à jour automatiques depuis un emplacement de téléchargement public, le dépôt de code restant privé.
+- Licences des blocs gérées par le revendeur officiel si son service le permet (à vérifier), avec un délai d'utilisation hors ligne.
+
+### 14.10 Juridique (recommandation, à confirmer par un professionnel)
+
+- Statut : commencer en micro-entreprise, après vérification des plafonds et des conditions.
+- Vendre via un revendeur officiel qui encaisse et gère la TVA internationale (à vérifier).
+- Obligations : mentions légales, conditions de vente, politique de confidentialité, information sur le droit de rétractation. Pour un contenu numérique, la renonciation exige un accord exprès de l'acheteur.
+- Mineurs : le public Roblox est jeune. Prévoir l'accord parental pour l'achat et vérifier l'âge minimal exigé par chaque fournisseur d'IA.
+- Marque : vérifier le nom, ne pas utiliser les noms ou logos de Roblox ou d'Anthropic dans le nom du produit.
+- Règles d'Anthropic (https://code.claude.com/docs/en/legal-and-compliance) : lancer le programme Claude Code officiel non modifié ; l'utilisateur se connecte lui-même ; ne jamais lire, stocker ou relayer ses jetons ; ne pas proposer de connexion Claude.ai dans l'application ; ne pas payer ni revendre l'usage. À relire avant la vente.
+
+### 14.11 Budget et planning
+
+Reporté, au cas par cas. Postes à prévoir : certificat, domaine, hébergement, commission du revendeur.
+
 ## Sources
 
 - https://docs.vibestarter.pro/en/decouvrir/fonctionnalites/
