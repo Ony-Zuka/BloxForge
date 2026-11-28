@@ -28,6 +28,13 @@ const el = (tag, cls, text) => {
   return node;
 };
 
+// The list on the home page. Called for what the user opened, newest first.
+function remember(dir) {
+  let list = [];
+  try { list = JSON.parse(localStorage.projects || '[]'); } catch { /* start over */ }
+  localStorage.projects = JSON.stringify([dir, ...list.filter((d) => d !== dir)].slice(0, 20));
+}
+
 function openProject(dir) {
   project = dir;
   // Folder name only; the full path is in the tooltip.
@@ -40,7 +47,9 @@ function openProject(dir) {
   if (typeof showView === 'function') {
     plan = spec = null;
     forge.watchGame(dir);
+    statsError = '';
     renderPage();
+    if (view === 'stats') refreshStats();
   }
 }
 
@@ -103,6 +112,12 @@ async function addAgent(role) {
   box.innerHTML = '<div class="bar"><i class="dot"></i><input aria-label="Agent name"><span class="state"></span>'
     + `<button class="icon zoom" title="Maximize or restore" aria-label="Maximize or restore">${ICONS.max}</button>`
     + `<button class="icon close" title="Close agent" aria-label="Close agent">${ICONS.close}</button></div><div class="term"></div>`;
+  const usage = el('div', 'agent-usage'); // not "usage": #page takes the view name as its class
+  const context = DEMO.context[(id - 1) % DEMO.context.length];
+  usage.title = 'Demo data: nothing is read from this agent yet';
+  usage.append(el('span', 'chip demo', 'demo'), el('span', '', `context ${context}%`), bar(context),
+    button('Compact'), button('Clear'), button('Checkpoint'));
+  box.append(usage);
   const name = box.querySelector('input');
   name.value = role?.master ? 'Master' : role?.worker ? `${role.worker} ${role.title}` : `Agent ${id}`;
   name.oninput = overview;
@@ -218,6 +233,7 @@ $('open').onclick = async () => {
   const dir = await forge.pick();
   if (!dir) return;
   localStorage.project = dir;
+  remember(dir);
   openProject(dir);
 };
 $('add').onclick = () => {
@@ -239,5 +255,8 @@ $('theme').onclick = () => {
 applyTheme(localStorage.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
 
 if (localStorage.count) $('count').value = localStorage.count;
-if (localStorage.project) openProject(localStorage.project);
+if (localStorage.project) {
+  remember(localStorage.project);
+  openProject(localStorage.project);
+}
 layout();

@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const pty = require('node-pty');
 const { createTeam, listen } = require('./orchestra');
 const { syncSkills } = require('./skills-sync');
+const { fetchStats } = require('./stats');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
 const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
@@ -112,6 +113,8 @@ ipcMain.on('watch-game', (_e, project) => {
   push();
 });
 
+ipcMain.handle('stats', (_e, text) => fetchStats(String(text).slice(0, 300)));
+
 ipcMain.handle('pick', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
   return r.canceled ? null : r.filePaths[0];
@@ -146,6 +149,8 @@ ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
 ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));
 ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
 
+if (process.env.BLOXFORGE_SMOKE) app.setPath('userData', path.join(process.env.BLOXFORGE_SMOKE, 'userdata'));
+
 app.whenReady().then(() => {
   listen(TEAM_PIPE, team);
   win = new BrowserWindow({
@@ -169,7 +174,11 @@ app.on('window-all-closed', () => {
 function smoke(project) {
   const page = (js) => win.webContents.executeJavaScript(js);
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-  const shot = async (name) => fs.writeFileSync(path.join(project, `smoke-${name}.png`), (await win.webContents.capturePage()).toPNG());
+  const shot = async (name) => {
+    await win.webContents.capturePage(); // the first capture can still hold the previous frame
+    await wait(300);
+    fs.writeFileSync(path.join(project, `smoke-${name}.png`), (await win.webContents.capturePage()).toPNG());
+  };
   win.webContents.once('did-finish-load', async () => {
     await wait(1500);
     await shot('empty');
@@ -222,6 +231,31 @@ function smoke(project) {
     await page(`applyTheme('dark')`);
     await wait(500);
     await shot('map-dark');
+    await page(`applyTheme('dark'); showView('home')`);
+    await wait(500);
+    await shot('home');
+    await page(`remember(${JSON.stringify(project)}); document.querySelector('.type').click()`);
+    await wait(500);
+    await shot('home-roblox');
+    await page(`showView('stats'); refreshStats('https://www.roblox.com/games/189707/x')`);
+    await wait(8000);
+    await shot('stats');
+    console.log('stats:', await page(`(saved().last?.name || statsError)`));
+    for (const name of ['usage', 'tasks', 'changes', 'skills', 'setup']) {
+      await page(`showView('${name}')`);
+      await wait(500);
+      await shot(name);
+    }
+    await page(`haloPreview(true)`);
+    await wait(500);
+    await shot('halo');
+    await page(`haloPreview(false); showView('agents')`);
+    await wait(500);
+    await shot('footers');
+    win.unmaximize(); // a maximized window ignores the new size
+    win.setContentSize(900, 600);
+    await wait(1000);
+    await shot('minimum');
     console.log('agents alive:', agents.size);
     win.close();
   });

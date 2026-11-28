@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
   <title>BloxForge</title>
   <link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
   <style>
@@ -26,7 +26,8 @@
     .icon { background: transparent; border-color: transparent; padding: 4px; color: var(--muted); }
     .icon:hover:enabled { color: var(--text); }
 
-    aside { display: flex; flex-direction: column; gap: 14px; padding: 16px 12px; background: var(--panel); border-right: 1px solid var(--line); min-height: 0; }
+    aside { display: flex; flex-direction: column; gap: 14px; padding: 16px 12px; background: var(--panel); border-right: 1px solid var(--line); min-height: 0; overflow-y: auto; }
+    aside > * { flex-shrink: 0; }
     .logo { font-size: 19px; font-weight: 700; padding: 0 4px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .group { display: flex; flex-direction: column; gap: 8px; }
     h2 { margin: 0; padding: 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -37,7 +38,7 @@
     .stepper button { width: 30px; padding: 5px 0; }
     #count { width: 44px; text-align: center; padding: 5px 0; appearance: textfield; }
     #count::-webkit-inner-spin-button { display: none; }
-    .list { flex: 1; min-height: 0; }
+    .list { flex: 1 0 auto; }
     #list { overflow: auto; display: flex; flex-direction: column; gap: 2px; }
     #list button { flex: none; justify-content: flex-start; background: transparent; border-color: transparent; padding: 6px 8px; text-align: left; }
     #list button:hover { background: var(--hover); }
@@ -83,8 +84,8 @@
     #plan-tasks p { margin: 0 0 6px; color: var(--muted); }
     summary { cursor: pointer; color: var(--muted); }
     #plan-tasks pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--term); padding: 10px; border-radius: 8px; font: 12px/1.5 'Cascadia Mono', Consolas, monospace; }
-    #views { gap: 2px; }
-    #views button { justify-content: flex-start; background: transparent; border-color: transparent; padding: 6px 8px; }
+    #views { gap: 1px; }
+    #views button { justify-content: flex-start; background: transparent; border-color: transparent; padding: 4px 8px; }
     #views button:hover { background: var(--hover); }
     #views button[aria-current="true"] { background: var(--hover); border-color: var(--line); font-weight: 600; }
     #percent { margin-left: auto; color: var(--accent); font-weight: 600; }
@@ -124,6 +125,30 @@
     svg.map circle.doing { animation: pulse 1.2s ease-in-out infinite; }
     .note { color: var(--muted); font-size: 12px; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    .head { margin-bottom: 18px; }
+    .head h1 { display: flex; gap: 10px; align-items: center; }
+    .head p { margin: 0; }
+    .chip.demo, .warn { color: var(--warn); border-color: var(--warn); }
+    #page h2 { margin: 20px 0 0; }
+    .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+    .grow { flex: 1; min-width: 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 10px 0; }
+    .card { display: flex; flex-direction: column; gap: 6px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+    .card h3, .card p { margin: 0; }
+    button.type { align-items: flex-start; text-align: left; font-size: 15px; font-weight: 600; min-height: 92px; justify-content: flex-start; }
+    button.type .note { font-weight: 400; }
+    .figure strong { font-size: 24px; }
+    .gameicon { width: 64px; height: 64px; border-radius: 12px; }
+    .task { display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--raised); }
+    svg.spark { width: 100%; height: 90px; margin-top: 8px; stroke: var(--accent); }
+    svg.spark polyline { vector-effect: non-scaling-stroke; }
+    .meter { margin: 10px 0; }
+    .agent-usage { display: flex; gap: 4px; align-items: center; padding: 3px 8px; background: var(--panel); border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+    .agent-usage .track { flex: 1; min-width: 8px; margin: 0; height: 4px; }
+    .agent-usage button { padding: 0 3px; font-size: 11px; }
+    #halo { position: fixed; inset: 0; z-index: 100; pointer-events: none; border: 6px solid transparent; border-image: var(--grad) 1; box-shadow: inset 0 0 40px #8b5cf666; }
+    #halo span { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 99px; background: var(--button); color: #fff; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -135,10 +160,17 @@
       <button id="open"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open game</button>
     </section>
     <nav id="views" class="group" aria-label="Views">
+      <button data-view="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg>Home</button>
       <button data-view="agents"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Agents</button>
       <button data-view="roadmap"><svg viewBox="0 0 24 24"><path d="M6 3v18M6 6h12M6 12h9M6 18h12"/></svg>Roadmap<span id="percent"></span></button>
       <button data-view="specification"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></svg>Specification</button>
       <button data-view="map"><svg viewBox="0 0 24 24"><path d="M12 9V4M12 15v5M9 12H4M15 12h5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>Map</button>
+      <button data-view="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Stats</button>
+      <button data-view="tasks"><svg viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z"/></svg>Tasks</button>
+      <button data-view="changes"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Changes</button>
+      <button data-view="usage"><svg viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 15l4-5"/></svg>Usage</button>
+      <button data-view="skills"><svg viewBox="0 0 24 24"><path d="M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z"/></svg>Skills</button>
+      <button data-view="setup"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>Setup</button>
     </nav>
     <section class="group">
       <h2>Launch</h2>
@@ -172,6 +204,7 @@
     <div id="grid" hidden></div>
     </div>
   </main>
+  <div id="halo" hidden><span>Computer use preview. Press Esc to stop.</span></div>
   <dialog id="plan">
     <h3 id="plan-title"></h3>
     <div id="plan-tasks"></div>
@@ -182,6 +215,7 @@
   <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
   <script src="plan.js"></script>
   <script src="renderer.js"></script>
+  <script src="pages.js"></script>
   <script src="views.js"></script>
 </body>
 </html>

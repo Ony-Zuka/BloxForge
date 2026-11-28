@@ -32,6 +32,8 @@ const shape = (tag, attrs, text) => {
 };
 
 function showView(name) {
+  if (name === 'home') homeList = false;
+  if (name === 'stats') statsError = '';
   view = name;
   for (const b of document.querySelectorAll('#views button')) b.setAttribute('aria-current', b.dataset.view === name);
   $('page').hidden = name === 'agents';
@@ -39,6 +41,7 @@ function showView(name) {
   $('grid').inert = $('empty').inert = name !== 'agents';
   if (name !== 'agents') document.activeElement?.blur();
   renderPage();
+  if (name === 'stats') refreshStats();
 }
 
 function emptyPage(title, text) {
@@ -193,6 +196,7 @@ function renderPage() {
   if (view === 'agents') return;
   const page = $('page');
   page.className = view;
+  if (PAGES[view]) return page.replaceChildren(...PAGES[view]()); // these need no plan
   if (!project) return page.replaceChildren(emptyPage('No game open', 'Open your game folder first.'));
   if (view === 'specification' && spec !== null) return page.replaceChildren(...specification());
   if (!ready) {
@@ -208,9 +212,11 @@ forge.onGame((dir, planText, specText) => {
   // A file caught half written: keep what is on screen until it reads again.
   if (!(next?.error && plan && !plan.error)) plan = next;
   spec = specText;
-  renderPage();
+  // Only the plan pages follow the files: redrawing another one would wipe what is being typed.
+  if (PAGES[view]) $('percent').textContent = plan && !plan.error ? `${progress(plan.items).percent}%` : '';
+  else renderPage();
 });
 
 for (const b of document.querySelectorAll('#views button')) b.onclick = () => showView(b.dataset.view);
-showView('agents');
+showView(project ? 'agents' : 'home');
 if (project) forge.watchGame(project);
