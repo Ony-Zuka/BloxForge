@@ -398,9 +398,28 @@ Achat unique, prix TTC à tester avec les bêta-testeurs.
 - 12 mois de mises à jour inclus, renouvellement facultatif (prix à fixer). Sans renouvellement, le produit continue de fonctionner.
 - Au lancement, vendre seulement Créateur et Pro : Studio dépend de fonctions tardives et d'au moins deux blocs.
 
+### 14.13 Anti-partage et serveur de licences (retenu)
+
+Même principe que VibeStarter, d'après ses pages publiques. Concerne les offres payantes ; l'offre gratuite ne demande ni compte ni connexion.
+
+- Compte créé à l'achat avec l'adresse e-mail. Connexion sans mot de passe, par un lien à usage unique valable 10 minutes, ouvert sur le même PC.
+- PC par licence selon le tableau 14.12, avec libération possible d'un ancien PC.
+- Au plus 4 PC différents sur 30 jours, PC actuels compris (offre Studio à ajuster si besoin).
+- Vérification en ligne à chaque démarrage, 24 heures hors ligne au maximum.
+- Remboursement sous 14 jours, qui coupe l'accès.
+- Partage du compte et revente interdits par les conditions de vente.
+
+Ajouts de BloxForge : blocs chiffrés, marquage propre à chaque acheteur, mises à jour réservées aux licences valides, fonctions sensibles exécutées sur le serveur.
+
+Serveur : d'abord sur le PC de développement, sans port ouvert, avec adresse, clés et base de données réglables ; hébergé en ligne avant la première vente. La clé secrète de signature n'est jamais dans l'application ni sur GitHub.
+
+Limite : un skill est un texte lu par l'IA, un acheteur peut le faire recopier. Aucune protection n'est totale.
+
 ## Sources
 
 - https://docs.vibestarter.pro/en/decouvrir/fonctionnalites/
+- https://docs.vibestarter.pro/application/premiers-pas/connexion/
+- https://vibestarter.pro/cgu
 - https://create.roblox.com/docs/studio/mcp
 - https://create.roblox.com/docs/studio/mcp-open-cloud
 - https://devforum.roblox.com/t/assistant-updates-studio-built-in-mcp-server-and-playtest-automation/4474643
