@@ -181,6 +181,27 @@ F-STAT-03, F-QOL-09 et F-QOL-10 : construits (2026-11-28) ; les tâches et chang
 
 F-HOME-01 et F-STAT-01 : construits (2026-11-28). F-STAT-02 et F-QOL : à faire (session avec Opus).
 
+### 6.7 Mascotte par agent (demandé, à faire avec Opus)
+
+Une petite mascotte en pixel art sur chaque panneau d'agent. Référence de comportement : la barre d'état « Desktop Status Bar » du plugin Token Optimizer. Elle remplace le pied de panneau de démonstration.
+
+| ID | Priorité | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-MASC-01 | P2 | Une mascotte par agent, dans la couleur de l'agent (F-QOL-09) | Chaque panneau a la sienne |
+| F-MASC-02 | P2 | Poses selon ce que fait l'agent : réveil, attente, réflexion, lecture, saisie, gros travail, sous-agents, permission demandée, écriture, compactage, terminé, arrêté, erreur, cache froid, sieste | La pose suit l'état réel, avec un texte alternatif |
+| F-MASC-03 | P2 | Humeur selon la santé de la session (yeux, goutte de sueur) ; elle regarde vers la souris au survol | Visible quand la session se dégrade |
+| F-MASC-04 | P2 | Cinq repères avec détail au survol : qualité, remplissage du contexte, compte à rebours du cache, limite 5 h, limite hebdomadaire | Valeurs réelles ; toute estimation est signalée ; une valeur inconnue n'est pas affichée |
+| F-MASC-05 | P2 | Une phrase sur le plus urgent, avec au plus un bouton | Jamais deux alertes à la fois |
+| F-MASC-06 | P2 | Boutons Nettoyer (compacter), Repartir à neuf (second clic : checkpoint, effacement, reprise), Garder le cache chaud (manuel, jamais automatique, consomme un peu d'usage) | Aucune action sans clic ; Master ne les déclenche pas pour un worker |
+| F-MASC-07 | P3 | Ligne dépliable : branche, durée, appels d'outils, compactages, dernier checkpoint, tokens économisés | Dépliée par une flèche |
+| F-MASC-08 | P2 | Désactivable : mascotte entière, animations seules, taille réduite ; choix mémorisés | Réglages dans Setup, effet immédiat ; animations coupées si Windows demande moins de mouvement |
+
+Contraintes :
+
+- Personnage original. La mascotte de Token Optimizer est Clawd, celle d'Anthropic : ne pas la reprendre ni l'imiter dans un produit vendu.
+- Ne copier ni code ni dessins du plugin : sa licence est PolyForm Noncommercial 1.0.0 (avec une permission limitée pour les petites entreprises). Réécrire à partir du comportement décrit ici.
+- À vérifier avant de construire : quelles données Claude Code expose réellement pour chaque agent (hooks, ligne d'état, fichiers de session), sans lire d'identifiants.
+
 ## 7. Économie de tokens et qualité
 
 | ID | Pri. | Exigence | Critère d'acceptation |
