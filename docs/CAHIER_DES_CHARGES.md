@@ -360,7 +360,7 @@ Reporté à la fin. Contenu prévu : présentation, démonstration, télécharge
 - Un seul installateur `.exe` (outil envisagé : electron-builder, à vérifier avec node-pty).
 - Ne pas exiger Node.js chez l'acheteur : lancer le proxy avec le Node d'Electron (à essayer).
 - Claude Code, Roblox Studio et les modèles : détectés, installés par leurs sources officielles après accord.
-- Signature : la signature Azure de Microsoft n'est pas ouverte aux particuliers de l'Union européenne. Options : certificat OV (environ 150 à 500 $ par an selon les pages Microsoft) ou Microsoft Store (compatibilité à vérifier). Un avertissement SmartScreen reste possible au début avec un certificat OV.
+- Signature Windows : reportée (décidé). Sans signature, Windows affiche un avertissement « éditeur inconnu » à l’installation ; à expliquer aux acheteurs et à réexaminer avant la vente.
 - Mises à jour automatiques depuis un emplacement de téléchargement public, le dépôt de code restant privé.
 - Licences des blocs gérées par le revendeur officiel si son service le permet (à vérifier), avec un délai d'utilisation hors ligne.
 
@@ -375,7 +375,7 @@ Reporté à la fin. Contenu prévu : présentation, démonstration, télécharge
 
 ### 14.11 Budget et planning
 
-Reporté, au cas par cas. Postes à prévoir : certificat, domaine, hébergement, commission du revendeur.
+Reporté, au cas par cas. Postes à prévoir : domaine, hébergement, commission du revendeur.
 
 ## Sources
 
