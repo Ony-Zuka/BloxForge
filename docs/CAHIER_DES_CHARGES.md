@@ -480,6 +480,14 @@ Outil de pilotage sous Windows et sa licence à vérifier.
 
 Le nom du produit reste à choisir.
 
+Interface (2026-11-28) : menu à gauche, barre du haut (agents, au travail, workers), pastilles d'état, badges de rôle, agrandissement d'un panneau, écran vide guidé, plan du maître en cartes. Vérifié par captures avec 4 panneaux sur l'écran de confiance du dossier, sans travail réel.
+
+Pas fait, car cela demande de la logique (réservé à une session avec Opus) :
+
+- Barre d'usage : aucune donnée d'usage n'arrive à l'interface.
+- État fiable, dont « attend une réponse » (F-GRID-02) : l'état actuel vient de la seule sortie du terminal.
+- Presets d'équipe (F-GRID-05), consigne à tous (F-GRID-06), dépôt d'images (17.4).
+
 ## 17. Multi-marque (demandé)
 
 ### 17.1 Besoin

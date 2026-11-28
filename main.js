@@ -136,9 +136,11 @@ app.whenReady().then(() => {
   listen(TEAM_PIPE, team);
   win = new BrowserWindow({
     width: 1600, height: 900, backgroundColor: '#100d17', title: 'BloxForge',
-    autoHideMenuBar: true,
+    autoHideMenuBar: true, minWidth: 900, minHeight: 600,
+    show: false, // shown once painted, so a light theme does not flash dark
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });
+  win.once('ready-to-show', () => win.show());
   win.loadFile('index.html');
   if (process.env.BLOXFORGE_SMOKE) smoke(process.env.BLOXFORGE_SMOKE);
 });
@@ -155,6 +157,8 @@ function smoke(project) {
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const shot = async (name) => fs.writeFileSync(path.join(project, `smoke-${name}.png`), (await win.webContents.capturePage()).toPNG());
   win.webContents.once('did-finish-load', async () => {
+    await wait(1500);
+    await shot('empty');
     await page(`openProject(${JSON.stringify(project)}); launch(2)`);
     await page(`$('master').click()`);
     await wait(10000);
@@ -172,6 +176,15 @@ function smoke(project) {
       await wait(500);
       await shot(theme);
     }
+    win.setContentSize(1280, 720);
+    await wait(1000);
+    await shot('small');
+    await page(`document.querySelector('.agent .zoom').click()`);
+    await wait(1000);
+    await shot('max');
+    await page(`document.querySelector('.agent .zoom').click()`);
+    await wait(1000);
+    await shot('restored');
     console.log('agents alive:', agents.size);
     win.close();
   });

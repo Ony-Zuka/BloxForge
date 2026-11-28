@@ -12,24 +12,79 @@ let theme;
 function applyTheme(name) {
   theme = name;
   document.documentElement.dataset.theme = name;
-  $('theme').textContent = name === 'dark' ? 'Light' : 'Dark';
+  $('theme').textContent = name === 'dark' ? 'Light theme' : 'Dark theme';
   for (const a of agents.values()) a.term.options.theme = TERM_THEMES[name];
 }
 
+const ICONS = {
+  max: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
 function openProject(dir) {
   project = dir;
-  $('path').textContent = dir;
+  // Folder name only; the full path is in the tooltip.
+  $('path').textContent = dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
+  $('path').title = dir;
+  $('path').classList.add('set');
   $('add').disabled = false;
   $('master').disabled = [...agents.values()].some((a) => a.role?.master);
 }
 
 function layout() {
   $('grid').style.gridTemplateColumns = `repeat(${Math.ceil(Math.sqrt(agents.size)) || 1}, minmax(0, 1fr))`;
+  $('grid').hidden = !agents.size;
+  $('empty').hidden = !!agents.size;
+  if (!$('grid').querySelector('.max')) $('grid').classList.remove('solo');
+  overview();
 }
 
-function setState(agent, text, busy) {
+// null: back to the grid.
+function maximize(box) {
+  for (const a of agents.values()) a.box.classList.toggle('max', a.box === box);
+  $('grid').classList.toggle('solo', !!box);
+}
+
+// Side list and top bar. Only what the app really knows: no usage figures yet.
+function overview() {
+  const all = [...agents.values()];
+  $('list').replaceChildren(...all.map((a) => {
+    const item = el('button');
+    item.append(el('i', `dot ${a.state.textContent}`), el('span', '', a.box.querySelector('input').value));
+    item.title = a.state.textContent;
+    item.onclick = () => {
+      if ($('grid').classList.contains('solo')) maximize(a.box);
+      a.term.focus();
+    };
+    return item;
+  }));
+  const count = (n, label) => {
+    const span = el('span');
+    span.append(el('b', '', String(n)), ` ${label}`);
+    return span;
+  };
+  const parts = [count(all.length, all.length === 1 ? 'agent' : 'agents'),
+    count(all.filter((a) => a.state.textContent === 'working').length, 'working')];
+  const master = all.find((a) => a.role?.master && a.state.textContent !== 'stopped');
+  if (master) {
+    const open = all.filter((a) => a.role?.worker && a.state.textContent !== 'stopped').length;
+    parts.push(count(`${open}/${master.role.max}`, 'workers'));
+  }
+  $('top').replaceChildren(...parts);
+}
+
+function setState(agent, text) {
+  if (agent.state.textContent === text) return;
   agent.state.textContent = text;
-  agent.state.classList.toggle('busy', busy);
+  agent.box.dataset.state = text;
+  overview();
 }
 
 // role: { master, max } or { worker, title, model, effort, project }, nothing for a plain agent.
@@ -37,10 +92,20 @@ async function addAgent(role) {
   const id = nextId++;
   const box = document.createElement('section');
   box.className = 'agent';
-  box.innerHTML = '<div class="bar"><input><span class="state"></span><button title="Close agent">x</button></div><div class="term"></div>';
-  box.querySelector('input').value = role?.master ? 'Master'
-    : role?.worker ? `${role.worker} ${role.title} (${role.model}, ${role.effort})` : `Agent ${id}`;
+  box.innerHTML = '<div class="bar"><i class="dot"></i><input aria-label="Agent name"><span class="state"></span>'
+    + `<button class="icon zoom" title="Maximize or restore" aria-label="Maximize or restore">${ICONS.max}</button>`
+    + `<button class="icon close" title="Close agent" aria-label="Close agent">${ICONS.close}</button></div><div class="term"></div>`;
+  const name = box.querySelector('input');
+  name.value = role?.master ? 'Master' : role?.worker ? `${role.worker} ${role.title}` : `Agent ${id}`;
+  name.oninput = overview;
+  // Role badge, built as text: the title and settings come from the master.
+  if (role) {
+    name.before(el('span', role.master ? 'chip master' : 'chip', role.master ? 'lead' : `${role.model} · ${role.effort}`));
+  }
+  maximize(null); // a terminal cannot size itself while hidden
   $('grid').append(box);
+  $('grid').hidden = false; // visible before the terminal is measured
+  $('empty').hidden = true;
 
   const term = new Terminal({ theme: TERM_THEMES[theme], minimumContrastRatio: 4.5, fontSize: 13, fontFamily: 'Cascadia Mono, Consolas, monospace' });
   const fit = new FitAddon.FitAddon();
@@ -63,7 +128,14 @@ async function addAgent(role) {
   term.onData((d) => forge.input(id, d));
   term.onResize(({ cols, rows }) => forge.resize(id, cols, rows));
   new ResizeObserver(() => fit.fit()).observe(host);
-  box.querySelector('button').onclick = () => {
+  const zoom = () => {
+    maximize(box.classList.contains('max') ? null : box);
+    term.focus();
+  };
+  box.querySelector('.zoom').onclick = zoom;
+  box.querySelector('.bar').ondblclick = (e) => { if (!e.target.closest('input, button')) zoom(); };
+  box.querySelector('.close').onclick = () => {
+    clearTimeout(agent.timer);
     forge.stop(id);
     term.dispose();
     box.remove();
@@ -74,10 +146,10 @@ async function addAgent(role) {
 
   try {
     await forge.start(id, role?.project || project, slot, term.cols, term.rows, role);
-    setState(agent, 'ready', false);
+    setState(agent, 'ready');
   } catch (e) {
     term.writeln(`Launch failed: ${e.message}`);
-    setState(agent, 'error', false);
+    setState(agent, 'error');
   }
 }
 
@@ -93,16 +165,16 @@ forge.onData((id, data) => {
   if (!agent) return;
   agent.term.write(data);
   // ponytail: "busy" = recent output. Use Claude Code hooks if this proves unreliable.
-  setState(agent, 'working', true);
+  setState(agent, 'working');
   clearTimeout(agent.timer);
-  agent.timer = setTimeout(() => setState(agent, 'idle', false), 1500);
+  agent.timer = setTimeout(() => setState(agent, 'idle'), 1500);
 });
 
 forge.onExit((id) => {
   const agent = agents.get(id);
   if (!agent) return;
   clearTimeout(agent.timer);
-  setState(agent, 'stopped', false);
+  setState(agent, 'stopped');
   if (agent.role?.master) $('master').disabled = false;
 });
 
@@ -118,12 +190,13 @@ forge.onPlan((tasks, max) => {
   if (!tasks) return $('plan').close();
   $('plan-title').textContent = `Master plan: ${tasks.length} worker(s), limit ${max}`;
   $('plan-tasks').replaceChildren(...tasks.map((t) => {
-    const item = document.createElement('article');
-    for (const [tag, text] of [['strong', `${t.title} (${t.model}, ${t.effort})`], ['div', `Why: ${t.reason}`], ['pre', t.brief]]) {
-      const el = document.createElement(tag);
-      el.textContent = text;
-      item.append(el);
-    }
+    const item = el('article');
+    const head = el('header');
+    head.append(el('strong', '', t.title), el('span', 'chip', t.model), el('span', 'chip', `${t.effort} effort`));
+    const brief = el('details');
+    brief.open = true; // what gets approved is on screen
+    brief.append(el('summary', '', 'Brief'), el('pre', '', t.brief));
+    item.append(head, el('p', '', `Why: ${t.reason}`), brief);
     return item;
   }));
   $('plan').showModal();
@@ -144,6 +217,12 @@ $('add').onclick = () => {
   launch(Number($('count').value));
 };
 
+const step = (by) => {
+  $('count').value = Math.min(16, Math.max(1, Number($('count').value) + by));
+};
+$('less').onclick = () => step(-1);
+$('more').onclick = () => step(1);
+
 $('theme').onclick = () => {
   localStorage.theme = theme === 'dark' ? 'light' : 'dark';
   applyTheme(localStorage.theme);
@@ -153,3 +232,4 @@ applyTheme(localStorage.theme || (matchMedia('(prefers-color-scheme: light)').ma
 
 if (localStorage.count) $('count').value = localStorage.count;
 if (localStorage.project) openProject(localStorage.project);
+layout();
