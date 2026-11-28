@@ -161,6 +161,20 @@ Constat à traiter : les agents héritent des skills globaux de l'utilisateur et
 - F-FREE-02 (P3) : chaque utilisateur saisit ses propres clés, stockées dans le gestionnaire d'identifiants Windows. Critère : aucune clé dans le dépôt ni visible des agents.
 - F-FREE-03 (P3) : envoi de code à un tiers désactivé par défaut, avec avertissement.
 
+### Modèle local (proposition à valider)
+
+L'application détecte la carte graphique et la mémoire, propose un modèle adapté et l'installe via Ollama après accord. Il sert de sous-agent, pas de chef d'équipe : la direction reste à Claude.
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-LOC-01 | P2 | Détection de la carte graphique, de la mémoire vidéo, de la RAM et du disque libre | Le profil affiché correspond à la machine |
+| F-LOC-02 | P2 | Installation d'Ollama et du modèle après accord, avec taille et licence affichées | Aucun téléchargement sans accord |
+| F-LOC-03 | P2 | Test de capacité à l'installation (vitesse, tâches de référence) qui fixe les types de tâches autorisés | Un modèle qui échoue à une catégorie ne la reçoit pas |
+| F-LOC-04 | P2 | Sous-agent local appelé par un outil, résultat vérifié par Claude | Deux échecs renvoient la tâche à Claude |
+| F-LOC-05 | P3 | Seuls des modèles à licence compatible avec un usage commercial sont proposés | Licence vérifiée sur la fiche de chaque modèle |
+
+Machine de développement : RTX 3060 portable 6 Go, 32 Go de RAM, Ryzen 7 5800H, Ollama non installé. Seuls de petits modèles tiennent sur la carte graphique ; au-delà, la RAM prend le relais et la vitesse baisse.
+
 ## 8. Sécurité
 
 - S-01 : mode de permission normal par défaut, jamais de contournement automatique.
@@ -192,7 +206,7 @@ Tous écrits depuis zéro.
 
 ## 11. Questions ouvertes
 
-1. **Source de vérité du jeu (bloquante).** Soit le code vit sur disque et se synchronise vers Studio : git, worktrees, réservations de fichiers et carte deviennent simples, mais il faut une synchro. Soit les agents modifient la place par le MCP : démarrage immédiat, mais versions et retour en arrière difficiles. Les exigences F-COORD-04, F-VER-01 et F-MAP-01 en dépendent.
+1. Source de vérité du jeu : **décidé**, le code vit sur disque et se synchronise vers Studio. La synchro (outil existant ou maison) reste à choisir au jalon J0.
 2. Faut-il isoler les agents des skills et du `CLAUDE.md` globaux ?
 3. Liste finale des skills.
 4. Quel modèle de vente : achat unique ou abonnement ?
@@ -201,7 +215,7 @@ Tous écrits depuis zéro.
 
 | Jalon | Contenu | Terminé quand |
 |---|---|---|
-| J0 | Réponse à la question 1, essai réel à 2 agents dans Studio | Les deux travaillent sans conflit d'appel |
+| J0 | Synchro disque vers Studio, essai réel à 2 agents | Un fichier modifié apparaît dans Studio, aucun conflit d'appel |
 | J1 | Grille et confort | F-GRID-01 à 04 validées |
 | J2 | Coordination | Deux agents visant le même script : un seul passe |
 | J3 | Chef d'équipe, tâches, compteur | Un objectif est découpé, approuvé, exécuté, mesuré |
