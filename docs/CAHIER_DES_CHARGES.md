@@ -398,7 +398,9 @@ Achat unique, prix TTC à tester avec les bêta-testeurs.
 - 12 mois de mises à jour inclus, renouvellement facultatif (prix à fixer). Sans renouvellement, le produit continue de fonctionner.
 - Au lancement, vendre seulement Créateur et Pro : Studio dépend de fonctions tardives et d'au moins deux blocs.
 
-### 14.13 Anti-partage avec serveur sur le PC du vendeur (décidé)
+### 14.13 Anti-partage avec serveur sur le PC du vendeur (en attente)
+
+Non décidé : à revoir plus tard. La piste ci-dessous est la dernière envisagée ; les autres sont un serveur en ligne ou aucun serveur (licences gérées par le revendeur).
 
 Objectif : protections côté serveur, sans frais d'hébergement. Le serveur tourne sur le PC du vendeur. L'acheteur utilise son abonnement, ses clés ou son modèle local : aucune IA payée par nous.
 
