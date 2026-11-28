@@ -26,7 +26,10 @@ Exclu pour l'instant : machine virtuelle embarquée, banque d'assets partagée, 
 ## 3. Contraintes
 
 - Windows 10 ou 11.
-- Electron, xterm.js, node-pty.
+- Application native (demandé le 2026-11-28, à faire avec Opus) : interface sans technique web (ni Electron, ni HTML ou CSS, ni vue web embarquée). Cette exigence remplace, pour la version à construire, ce que ce document dit ailleurs d'Electron et de xterm.js.
+  - La version actuelle (Electron, xterm.js, node-pty) reste la maquette de référence : mêmes écrans, thèmes, comportements et règles de sécurité.
+  - Avant de réécrire : choisir la technologie et prouver par un prototype qu'un terminal fiable y affiche Claude Code (jusqu'à 16 à la fois), car c'est le plus gros risque.
+  - Livrable : un `.exe` avec icône et installateur, sans Node.js à installer par l'acheteur si possible.
 - Claude Code installé, connecté avec l'abonnement de l'utilisateur. BloxForge ne lit jamais les identifiants.
 - Roblox Studio avec son serveur MCP intégré activé.
 - Node.js installé (le proxy MCP est lancé avec `node`).
