@@ -8,6 +8,7 @@ const { createTeam, listen } = require('./orchestra');
 const { syncSkills } = require('./skills-sync');
 const { fetchStats } = require('./stats');
 const { sessionTokens } = require('./tokens');
+const versions = require('./versions');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
 const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
@@ -177,6 +178,22 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
 setInterval(() => {
   for (const [id, session] of sessions) { const t = sessionTokens(session); if (t) send('tokens', id, t); }
 }, 5000);
+
+// F-VER-01: save and restore versions of the game folder. A restore asks which version, and keeps the one it replaces.
+ipcMain.handle('save-version', (_e, project) => {
+  try { versions.snapshot(project, 'saved by you'); return 'Version saved.'; } catch (e) { return `Not saved: ${e.message.split(String.fromCharCode(10))[0]}`; }
+});
+ipcMain.handle('restore-version', async (_e, project) => {
+  let list;
+  try { list = versions.list(project).slice(0, 6); } catch (e) { return `No history: ${e.message.split(String.fromCharCode(10))[0]}`; }
+  if (!list.length) return 'No saved version yet.';
+  const r = await dialog.showMessageBox(win, {
+    type: 'question', message: 'Restore which version?', detail: 'The current state is saved first. Files created since stay in place.',
+    buttons: [...list.map((v) => `${new Date(v.time).toLocaleString()} - ${v.label.replace('BloxForge: ', '')}`), 'Cancel'], cancelId: list.length, defaultId: list.length,
+  });
+  if (r.response === list.length) return 'Cancelled.';
+  try { versions.restore(project, list[r.response].commit); return 'Restored. Your previous state is in the list.'; } catch (e) { return `Not restored: ${e.message.split(String.fromCharCode(10))[0]}`; }
+});
 
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
 ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));

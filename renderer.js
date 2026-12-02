@@ -46,6 +46,7 @@ function openProject(dir) {
   $('path').title = dir;
   $('path').classList.add('set');
   $('add').disabled = false;
+  $('save-version').disabled = $('restore-version').disabled = false;
   $('master').disabled = [...agents.values()].some((a) => a.role?.master);
   // views.js loads after this file; on startup it asks for the plan itself.
   if (typeof showView === 'function') {
@@ -263,6 +264,12 @@ $('open').onclick = async () => {
   remember(dir);
   openProject(dir);
 };
+for (const [id, call] of [['save-version', 'saveVersion'], ['restore-version', 'restoreVersion']]) {
+  $(id).onclick = async () => {
+    const msg = await forge[call](project);
+    $('top').textContent = msg;
+  };
+}
 $('add').onclick = () => {
   localStorage.count = $('count').value;
   launch(Number($('count').value));
