@@ -72,7 +72,11 @@ function maximize(box) {
   $('grid').classList.toggle('solo', !!box);
 }
 
-// Side list and top bar. Only what the app really knows: no usage figures yet.
+// Subscription limits, as Claude Code reports them after an agent's first reply.
+const limits = {};
+forge.onLimits((l) => { Object.assign(limits, l); overview(); });
+
+// Side list and top bar. Only what the app really knows.
 function overview() {
   const all = [...agents.values()];
   $('list').replaceChildren(...all.map((a) => {
@@ -99,6 +103,14 @@ function overview() {
   if (master) {
     const open = all.filter((a) => a.role?.worker && a.state.textContent !== 'stopped').length;
     parts.push(count(`${open}/${master.role.max}`, 'workers'));
+  }
+  for (const [key, label] of [['five_hour', 'used (5 h)'], ['seven_day', 'used (week)']]) {
+    const l = limits[key];
+    if (!l || l.resets_at * 1000 < Date.now()) continue;
+    const part = count(`${Math.round(l.used_percentage)}%`, label);
+    part.title = new Date(l.resets_at * 1000).toLocaleString();
+    if (l.used_percentage >= 80) part.className = 'warn';
+    parts.push(part);
   }
   $('top').replaceChildren(...parts);
 }

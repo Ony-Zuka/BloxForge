@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('forge', {
   start: (...a) => ipcRenderer.invoke('start', ...a),
   input: (id, d) => ipcRenderer.send('input', id, d),
   resize: (id, c, r) => ipcRenderer.send('resize', id, c, r),
+  onLimits: (f) => ipcRenderer.on('limits', (_e, l) => f(l)),
   stopWait: (id) => ipcRenderer.invoke('stop-wait', id),
   stop: (id) => ipcRenderer.send('stop', id),
   onData: (f) => ipcRenderer.on('data', (_e, id, d) => f(id, d)),

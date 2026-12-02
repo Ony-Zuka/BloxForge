@@ -62,7 +62,11 @@ function prepare(project, id, role) {
   const hooks = { UserPromptSubmit: [...hook('working'), ...hook('inbox')], Notification: hook('waiting'), Stop: hook('idle'),
     PostToolUse: hook('inbox'),
     PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: hook('claim')[0].hooks }] };
-  fs.writeFileSync(settings, JSON.stringify({ permissions: { deny: DENY }, hooks }));
+  // Subscription limits only reach the status line command: ours reports them, then feeds the user's own.
+  const own = readJson(path.join(os.homedir(), '.claude', 'settings.json')).statusLine;
+  const wrapper = `node "${path.join(__dirname, 'statusline.js')}"`;
+  const statusLine = { ...own, type: 'command', command: own?.command ? `${wrapper} | ${own.command}` : `${wrapper} quiet` };
+  fs.writeFileSync(settings, JSON.stringify({ permissions: { deny: DENY }, hooks, statusLine }));
   // Strict: only our MCP servers, so no unlocked Studio server or personal tool slips in.
   return ['--mcp-config', config, '--strict-mcp-config', '--settings', settings];
 }
@@ -84,6 +88,7 @@ const ICON = path.join(__dirname, 'assets', 'icon.png'); // drop the generated i
 
 const team = createTeam({
   status,
+  onLimits: (limits) => send('limits', limits),
   onWorkers: (list) => send('workers', list),
   approve: (tasks, max) => new Promise((resolve) => {
     answerPlan = resolve;

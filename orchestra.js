@@ -38,7 +38,7 @@ function check(task) {
 }
 
 // approve(tasks, max) asks the user. launch(worker) opens its panel.
-function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, wait = 50000 }) {
+function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, onWorkers = () => {}, wait = 50000 }) {
   const workers = new Map();
   const waiting = new Set();
   let max = 0;
@@ -160,6 +160,7 @@ function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, 
       }
       if (tool === 'inbox') return JSON.stringify(this.takeInbox(args.agent));
       // From hook.js, run by Claude Code itself: only a known state of a numeric agent id is passed on.
+      if (tool === 'limits') { onLimits(args); return 'ok'; }
       if (tool === 'status' && !worker && Number.isInteger(args.agent) && ['working', 'waiting', 'idle'].includes(args.state)) {
         status(args.agent, args.state);
         return 'ok';
