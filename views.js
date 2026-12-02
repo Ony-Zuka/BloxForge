@@ -69,6 +69,12 @@ function itemRow(item, detailed) {
     el('span', 'name', item.title), el('span', 'chip', detailed ? `${item.area} · ${LABELS[item.status]}` : LABELS[item.status]));
   if (detailed && item.details) row.append(el('p', '', item.details));
   else row.title = item.details;
+  // F-QOL-08: a click copies the request, ready to paste to an agent.
+  row.style.cursor = 'pointer';
+  row.onclick = () => {
+    const text = `Do this task: ${item.title}\nDomain: ${item.area}${item.kind ? ` (${item.kind})` : ''}\nMilestone: ${item.milestone}${item.details ? `\nDetails: ${item.details}` : ''}`;
+    navigator.clipboard.writeText(text).then(() => { $('top').textContent = `Request copied: ${item.title}`; }, () => {});
+  };
   return row;
 }
 
