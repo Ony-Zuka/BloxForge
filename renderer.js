@@ -317,3 +317,37 @@ addEventListener('keydown', (e) => {
 // F-QOL-07
 $('open-folder').onclick = async () => { $('top').textContent = await forge.openFolder(project); };
 $('open-studio').onclick = async () => { $('top').textContent = await forge.openStudio(project); };
+
+// F-QOL-03: favorite prompts. A click types the text into the focused agent (or the first one) without pressing Enter.
+function favorites() {
+  try { return JSON.parse(localStorage.favs || '[]'); } catch { return []; }
+}
+function drawFavorites() {
+  const list = favorites();
+  $('favs').replaceChildren(...list.map((text, i) => {
+    const row = el('div', 'task');
+    const use = el('button', 'grow', text.length > 40 ? `${text.slice(0, 40)}...` : text);
+    use.title = text;
+    use.onclick = () => {
+      const target = [...agents.entries()].find(([, a]) => a.box.contains(document.activeElement)) || [...agents.entries()][0];
+      if (!target) return;
+      showView('agents');
+      forge.input(target[0], text);
+      target[1].term.focus();
+    };
+    const del = el('button', 'icon', 'x');
+    del.title = 'Remove';
+    del.setAttribute('aria-label', 'Remove this prompt');
+    del.onclick = () => { localStorage.favs = JSON.stringify(list.filter((_, j) => j !== i)); drawFavorites(); };
+    row.append(use, del);
+    return row;
+  }));
+}
+$('fav-add').onclick = () => {
+  const text = $('fav-text').value.trim();
+  if (!text) return;
+  localStorage.favs = JSON.stringify([...favorites(), text].slice(-20));
+  $('fav-text').value = '';
+  drawFavorites();
+};
+drawFavorites();
