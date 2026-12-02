@@ -227,12 +227,13 @@ ipcMain.handle('open-studio', async (_e, project) => {
   return (await shell.openPath(path.join(project, place))) || `Opening ${place}.`;
 });
 
-// F-EXT-05: obsidian://open?path=<absolute folder>. Obsidian answers only if it is installed; the link format is not checked here.
+// F-EXT-05: obsidian://open?path=<absolute path of a note>. The Obsidian doc defines path for a file inside a vault Obsidian already knows;
+// a folder is not documented, so a note of forge/ is opened. Nothing happens if Obsidian is not installed or the folder is not one of its vaults.
 ipcMain.handle('open-obsidian', async (_e, project) => {
-  const forgeDir = path.join(project, 'forge');
-  if (!fs.existsSync(forgeDir)) return 'No forge/ folder yet.';
-  await shell.openExternal(`obsidian://open?path=${encodeURIComponent(forgeDir)}`);
-  return 'Asked Obsidian to open forge/. Nothing happens if Obsidian is not installed.';
+  const note = ['spec.md', 'memory.md'].map((n) => path.join(project, 'forge', n)).find((f) => fs.existsSync(f));
+  if (!note) return 'No note in forge/ yet (spec.md or memory.md).';
+  await shell.openExternal(`obsidian://open?path=${encodeURIComponent(note)}`);
+  return `Asked Obsidian to open ${path.basename(note)}. The forge/ folder must be a vault in Obsidian.`;
 });
 
 // F-EXT-01: which optional tools are installed. Read only: nothing is installed or downloaded.
