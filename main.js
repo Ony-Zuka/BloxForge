@@ -248,8 +248,8 @@ function smoke(project) {
     await page(`$('master').click()`);
     await wait(10000);
     const plan = team.handle({ tool: 'propose_workers', args: { tasks: [
-      { title: 'Shop', brief: 'Build the shop screen.\n<b>shown as text</b>', model: 'haiku', effort: 'low', reason: 'self-test' },
-    ] } });
+      { title: 'Shop', role: 'scout', brief: 'Build the shop screen.\n<b>shown as text</b>', model: 'haiku', effort: 'low', reason: 'self-test' },
+    ] }, master: true });
     await wait(500);
     await shot('plan');
     console.log('focused button:', await page('document.activeElement.id'));
