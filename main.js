@@ -149,9 +149,28 @@ ipcMain.on('title-bar', (_e, color, symbolColor) => win.setTitleBarOverlay({ col
 
 ipcMain.handle('stats', (_e, text) => fetchStats(String(text).slice(0, 300)));
 
-ipcMain.handle('pick', async () => {
-  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
+ipcMain.handle('pick', async (_e, start) => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], defaultPath: start || undefined });
   return r.canceled ? null : r.filePaths[0];
+});
+
+// The games folder: Claude Code trusts a folder and everything inside it, so one yes covers every game.
+// Written only after the user picked the folder and confirmed here.
+ipcMain.handle('trust-folder', async (_e, dir) => {
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'question', buttons: ['Faire confiance', 'Annuler'], defaultId: 1, cancelId: 1, title: 'BloxForge',
+    message: "Faire confiance à ce dossier et à tout ce qu'il contient ?",
+    detail: [dir, '', 'Les agents y liront et y modifieront des fichiers sans redemander la confiance. Ne choisis que ton propre dossier de jeux.'].join('\n'),
+  });
+  if (response !== 0) return false;
+  const file = path.join(os.homedir(), '.claude.json');
+  const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+  json.projects ??= {};
+  const key = dir.split(path.sep).join('/');
+  json.projects[key] = { ...json.projects[key], hasTrustDialogAccepted: true };
+  fs.writeFileSync(file + '.bloxforge.bak', fs.readFileSync(file));
+  fs.writeFileSync(file, JSON.stringify(json, null, 2));
+  return true;
 });
 
 ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {

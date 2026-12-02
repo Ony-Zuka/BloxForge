@@ -265,7 +265,7 @@ $('plan-no').onclick = () => answerPlan(false);
 $('plan').oncancel = () => forge.answerPlan(false);
 
 $('open').onclick = async () => {
-  const dir = await forge.pick();
+  const dir = await forge.pick(localStorage.gamesRoot);
   if (!dir) return;
   localStorage.project = dir;
   remember(dir);

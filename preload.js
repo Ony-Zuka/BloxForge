@@ -1,7 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('forge', {
-  pick: () => ipcRenderer.invoke('pick'),
+  pick: (start) => ipcRenderer.invoke('pick', start),
+  trustFolder: (dir) => ipcRenderer.invoke('trust-folder', dir),
   start: (...a) => ipcRenderer.invoke('start', ...a),
   input: (id, d) => ipcRenderer.send('input', id, d),
   resize: (id, c, r) => ipcRenderer.send('resize', id, c, r),

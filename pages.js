@@ -320,11 +320,21 @@ function machineRows() {
   return box;
 }
 
+// One folder for all games: Claude Code trusts it and everything inside, so no trust question per game.
+async function pickGamesRoot() {
+  const dir = await forge.pick(localStorage.gamesRoot);
+  if (!dir) return;
+  localStorage.gamesRoot = dir;
+  await forge.trustFolder(dir);
+  showView('setup');
+}
+
 function setupPage() {
   const mode = (title, text) => card(title, text, button('Choose'));
   return [heading('Setup', 'First start: your machine, where your data lives, and which models to use. Nothing is checked or installed yet.', true),
     el('h2', '', 'This machine'), machineRows(),
-    el('h2', '', 'Your data'), el('p', 'note', 'Stored on this PC.'), button('Change folder'),
+    el('h2', '', 'Games folder'), el('p', 'note', localStorage.gamesRoot || 'Not set. Pick the folder that holds all your games.'),
+    button('Choose folder', pickGamesRoot),
     el('h2', '', 'Mode'), grid(mode('Subscription', 'Your Claude account.'), mode('Free keys', 'Your own keys, off by default.'), mode('Local', 'Models on your graphics card.')),
     el('h2', '', 'Models'), rows([['Online: Opus, Sonnet, Haiku', 'through Claude Code'], ['Free providers', 'not connected'], ['Local models', 'none installed']]),
     el('h2', '', 'Tools'), toolRows(),

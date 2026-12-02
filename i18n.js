@@ -59,7 +59,7 @@ const FR = {
   'Understand the game before changing it': 'Comprendre le jeu avant de le changer',
   'Work safely in Roblox Studio': 'Travailler en sécurité dans Roblox Studio', 'Prove a change works': 'Prouver qu\'un changement marche',
   // setup
-  'This machine': 'Cette machine', 'Your data': 'Tes données', 'Stored on this PC.': 'Stocké sur ce PC.', 'Change folder': 'Changer de dossier',
+  'This machine': 'Cette machine', 'Games folder': 'Dossier des jeux', 'Choose folder': 'Choisir le dossier', 'Not set. Pick the folder that holds all your games.': 'Non défini. Choisis le dossier qui contient tous tes jeux.', 'Your data': 'Tes données', 'Stored on this PC.': 'Stocké sur ce PC.', 'Change folder': 'Changer de dossier',
   'Mode': 'Mode', 'Subscription': 'Abonnement', 'Your Claude account.': 'Ton compte Claude.', 'Free keys': 'Clés gratuites',
   'Your own keys, off by default.': 'Tes propres clés, désactivées par défaut.', 'Local': 'Local',
   'Models on your graphics card.': 'Modèles sur ta carte graphique.', 'Choose': 'Choisir', 'Models': 'Modèles', 'Tools': 'Outils',
