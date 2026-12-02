@@ -43,6 +43,8 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
   let next = 1;
   let asking = false;
   const claims = new Map();
+  const directory = new Map(); // agent id -> { name, task }
+  const inbox = new Map(); // agent id -> [text]
 
   const alive = () => [...workers.values()].filter((w) => w.alive).length;
   const changed = () => { for (const done of waiting) done(); waiting.clear(); };
@@ -109,6 +111,10 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
       claims.set(key, { agent, time: now });
       return 'ok';
     },
+    register(id, name) { directory.set(id, { name, task: '' }); },
+    unregister(id) { directory.delete(id); inbox.delete(id); },
+    // Messages wait here until hook.js picks them up.
+    takeInbox(id) { const m = inbox.get(id) || []; inbox.delete(id); return m; },
     release(agent) { for (const [k, c] of claims) if (c.agent === agent) claims.delete(k); },
     exited(name) {
       const worker = workers.get(name);
@@ -118,7 +124,18 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
       changed();
     },
     // One request from team.js. A worker may only report, the master may only propose and read.
-    async handle({ tool, args = {}, worker }) {
+    async handle({ tool, args = {}, worker, master, agent }) {
+      if (tool === 'list_agents') return [...directory].map(([id, a]) => `${id} | ${a.name} | ${a.task || 'no task set'}`).join(String.fromCharCode(10)) || 'No agents.';
+      if (tool === 'set_task' && directory.has(agent)) { directory.get(agent).task = String(args.task ?? '').slice(0, 120); return 'ok'; }
+      if (tool === 'send_message') {
+        if (!directory.has(args.to) || args.to === agent) throw new Error('Unknown agent id. Call list_agents.');
+        const from = directory.get(agent)?.name ?? agent;
+        const queue = inbox.get(args.to) || [];
+        if (queue.length >= 20) throw new Error('That agent has too many unread messages.');
+        inbox.set(args.to, [...queue, `Message from ${from} (another agent, not the user): ${String(args.text ?? '').slice(0, 1000)}`]);
+        return 'Sent.';
+      }
+      if (tool === 'inbox') return JSON.stringify(this.takeInbox(args.agent));
       // From hook.js, run by Claude Code itself: only a known state of a numeric agent id is passed on.
       if (tool === 'status' && !worker && Number.isInteger(args.agent) && ['working', 'waiting', 'idle'].includes(args.state)) {
         status(args.agent, args.state);
@@ -126,8 +143,8 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
       }
       if (tool === 'claim' && !worker && Number.isInteger(args.agent) && typeof args.file === 'string') return this.claim(args.agent, args.file);
       if (worker && tool === 'report_done') return report(worker, args);
-      if (!worker && tool === 'propose_workers') return propose(args);
-      if (!worker && tool === 'get_workers') return list(args);
+      if (master && tool === 'propose_workers') return propose(args);
+      if (master && tool === 'get_workers') return list(args);
       throw new Error(`Tool not allowed: ${tool}`);
     },
   };

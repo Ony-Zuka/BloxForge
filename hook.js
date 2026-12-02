@@ -7,7 +7,7 @@ if (!pipe || !agent) process.exit(0);
 const mode = process.argv[2];
 
 function ask(args, done) {
-  const socket = net.connect(pipe, () => socket.end(JSON.stringify({ tool: mode === 'claim' ? 'claim' : 'status', args }) + '\n'));
+  const socket = net.connect(pipe, () => socket.end(JSON.stringify({ tool: mode === 'claim' || mode === 'inbox' ? mode : 'status', args }) + '\n'));
   let text = '';
   socket.on('data', (d) => { text += d; });
   socket.on('error', () => process.exit(0));
@@ -15,7 +15,20 @@ function ask(args, done) {
   setTimeout(() => process.exit(0), 2000);
 }
 
-if (mode === 'claim') {
+if (mode === 'inbox') {
+  let input = '';
+  process.stdin.on('data', (d) => { input += d; });
+  process.stdin.on('end', () => {
+    let event = 'UserPromptSubmit';
+    try { event = JSON.parse(input).hook_event_name || event; } catch { /* default */ }
+    ask({ agent: Number(agent) }, (text) => {
+      let messages = [];
+      try { messages = JSON.parse(JSON.parse(text).text); } catch { /* none */ }
+      if (messages.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: messages.join(String.fromCharCode(10)) } }));
+      process.exit(0);
+    });
+  });
+} else if (mode === 'claim') {
   let input = '';
   process.stdin.on('data', (d) => { input += d; });
   process.stdin.on('end', () => {

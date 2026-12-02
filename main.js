@@ -49,16 +49,17 @@ function prepare(project, id, role) {
   syncSkills(path.join(__dirname, 'skills'), path.join(project, '.claude', 'skills'));
   const config = path.join(app.getPath('userData'), `mcp-${id}.json`);
   const mcpServers = { Roblox_Studio: { command: 'node', args: [path.join(__dirname, 'studio-lock.js')] } };
-  if (role) {
+  {
     mcpServers.team = {
       command: 'node', args: [path.join(__dirname, 'team.js')],
-      env: { BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_WORKER: role.worker || '' },
+      env: { BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_WORKER: role?.worker || '', BLOXFORGE_MASTER: role?.master ? '1' : '', BLOXFORGE_AGENT: String(id) },
     };
   }
   fs.writeFileSync(config, JSON.stringify({ mcpServers }));
   const settings = path.join(app.getPath('userData'), 'settings.json');
   const hook = (state) => [{ hooks: [{ type: 'command', command: `node "${path.join(__dirname, 'hook.js')}" ${state}` }] }];
-  const hooks = { UserPromptSubmit: hook('working'), Notification: hook('waiting'), Stop: hook('idle'),
+  const hooks = { UserPromptSubmit: [...hook('working'), ...hook('inbox')], Notification: hook('waiting'), Stop: hook('idle'),
+    PostToolUse: hook('inbox'),
     PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: hook('claim')[0].hooks }] };
   fs.writeFileSync(settings, JSON.stringify({ permissions: { deny: DENY }, hooks }));
   // Strict: only our MCP servers, so no unlocked Studio server or personal tool slips in.
@@ -105,15 +106,15 @@ function agentArgs(project, id, slot, role) {
   if (role?.worker) {
     const w = team.worker(role.worker);
     return [...args, '--session-id', crypto.randomUUID(), '--model', w.model, '--effort', w.effort,
-      '--allowedTools', 'mcp__team__report_done',
+      '--allowedTools', 'mcp__team__report_done,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task',
       // Read-only roles: no edit tools, and plan mode asks before anything else that changes state.
       ...(w.readOnly ? ['--disallowedTools', 'Edit,Write,NotebookEdit', '--permission-mode', 'plan'] : []), '--', `Read ${writeBrief(project, w)} and do the task in it.`];
   }
   if (role?.master) {
     return [...args, ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),
-      '--allowedTools', 'mcp__team__propose_workers,mcp__team__get_workers'];
+      '--allowedTools', 'mcp__team__propose_workers,mcp__team__get_workers,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task'];
   }
-  return [...args, ...sessionArgs(project, slot)];
+  return [...args, '--allowedTools', 'mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task', ...sessionArgs(project, slot)];
 }
 
 // The open game's plan and specification, sent again each time they change. Fixed paths, read only.
@@ -158,12 +159,14 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
   }
   if (role?.master) master = { id, project };
   agents.set(id, term);
+  team.register(id, role?.worker ? `${role.worker} ${role.title}` : role?.master ? 'Master' : `Agent ${id}`);
   sessions.set(id, args[Math.max(args.indexOf('--resume'), args.indexOf('--session-id')) + 1]);
   term.onData((d) => send('data', id, d));
   term.onExit(() => {
     agents.delete(id);
     sessions.delete(id);
     team.release(id);
+    team.unregister(id);
     if (role?.worker) team.exited(role.worker);
     if (master?.id === id) { master = null; settlePlan(false); send('plan', null); }
     send('exit', id);

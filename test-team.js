@@ -12,7 +12,7 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   let answer = false;
   const states = [];
   const team = createTeam({ approve: async () => answer, launch: (w) => launched.push(w), status: (id, state) => states.push([id, state]) });
-  const propose = (tasks) => team.handle({ tool: 'propose_workers', args: { tasks } });
+  const propose = (tasks) => team.handle({ tool: 'propose_workers', args: { tasks }, master: true });
   team.setMax(1);
 
   assert((await propose([task])).includes('refused'));
@@ -23,6 +23,15 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   await assert.rejects(propose([{ ...task, role: 'boss' }]), /role/);
   await assert.rejects(propose([{ ...task, role: undefined }]), /role/);
   assert.deepStrictEqual(check({ ...task, role: 'scout', model: undefined, effort: undefined }), { title: 'Shop', brief: 'Build the shop', reason: 'bounded', role: 'scout', readOnly: true, model: 'haiku', effort: 'low' });
+  team.register(1, 'Agent 1');
+  team.register(2, 'Agent 2');
+  await team.handle({ tool: 'set_task', args: { task: 'shop' }, agent: 2 });
+  assert((await team.handle({ tool: 'list_agents', agent: 1 })).includes('2 | Agent 2 | shop'));
+  await assert.rejects(team.handle({ tool: 'send_message', args: { to: 9, text: 'x' }, agent: 1 }), /Unknown/);
+  await team.handle({ tool: 'send_message', args: { to: 2, text: 'hi' }, agent: 1 });
+  assert(JSON.parse(await team.handle({ tool: 'inbox', args: { agent: 2 } }))[0].includes('Agent 1'));
+  assert.deepStrictEqual(JSON.parse(await team.handle({ tool: 'inbox', args: { agent: 2 } })), []);
+  await assert.rejects(team.handle({ tool: 'propose_workers', args: { tasks: [task] }, agent: 1 }), /not allowed/);
   const c = (agent, file) => team.handle({ tool: 'claim', args: { agent, file } });
   await c(1, 'a/Shop.lua');
   await c(1, 'a/Shop.lua');
@@ -40,7 +49,7 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   const pipe = `\\\\.\\pipe\\bloxforge-team-test-${process.pid}`;
   const server = listen(pipe, team);
   const mcp = (worker) => {
-    const p = spawn('node', [path.join(__dirname, 'team.js')], { env: { ...process.env, BLOXFORGE_TEAM_PIPE: pipe, BLOXFORGE_WORKER: worker } });
+    const p = spawn('node', [path.join(__dirname, 'team.js')], { env: { ...process.env, BLOXFORGE_TEAM_PIPE: pipe, BLOXFORGE_WORKER: worker, BLOXFORGE_MASTER: worker ? '' : '1' } });
     const lines = readline.createInterface({ input: p.stdout });
     const call = (method, params) => new Promise((resolve) => {
       lines.once('line', (line) => resolve(JSON.parse(line).result));
@@ -49,7 +58,7 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
     return { call, tool: (name, args) => call('tools/call', { name, arguments: args }), end: () => p.stdin.end() };
   };
   const master = mcp('');
-  assert.deepStrictEqual((await master.call('tools/list')).tools.map((t) => t.name), ['propose_workers', 'get_workers']);
+  assert.deepStrictEqual((await master.call('tools/list')).tools.map((t) => t.name), ['propose_workers', 'get_workers', 'list_agents', 'send_message', 'set_task']);
   assert((await master.tool('propose_workers', { tasks: [task] })).content[0].text.startsWith('Approved'));
   assert.strictEqual(launched.length, 1);
   const worker = mcp(launched[0].name);
