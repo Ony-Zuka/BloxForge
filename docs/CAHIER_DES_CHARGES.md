@@ -125,6 +125,36 @@ Table de routage par défaut, modifiable :
 
 Agent maître : première version construite (F-ORCH-01, 02, 04, 05). La montée de niveau (F-ORCH-03) est une simple consigne au chef, non imposée par l'application. Tableau des tâches (F-TASK-01) non construit. Essayé avec un vrai Claude (haiku) pour les outils, pas encore avec un vrai travail. Limites : un chef repris garde son ancienne consigne (master-prompt.md modifié non relu) ; les noms d'ouvriers repartent à w1 à chaque lancement de l'application.
 
+#### Rôles des agents (réfléchi le 2026-12-02, à valider)
+
+Aujourd'hui le chef choisit seulement un modèle et un effort par tâche. Proposition : le chef choisit d'abord un rôle, et le rôle fixe le modèle par défaut, les outils permis, les skills chargés et les droits d'écriture. Un agent n'a que ce dont son rôle a besoin (F-TOK-03).
+
+| Rôle | Modèle, effort | Fait | Ne fait pas | Skills et outils |
+|---|---|---|---|---|
+| Chef | sonnet, high (opus pour un gros plan) | Pose les questions, découpe, choisit les rôles, vérifie les rapports, parle à l'utilisateur | Écrire du code du jeu (sauf une retouche), répondre à une permission d'un ouvrier | forge-method, graphe graphify, `propose_workers`, `get_workers` |
+| Éclaireur | haiku, low | Lit, cherche, compte, dresse la carte du jeu, résume les logs | Écrire quoi que ce soit | forge-explore, graphify, rtk. Lecture seule |
+| Codeur | sonnet, medium | Scripts Luau bornés, corrections, renommages sûrs | Toucher un script réservé par un autre, valider son propre travail | luau-strict-typing, roblox-architecture. Réserve ses scripts |
+| Constructeur | sonnet, medium | Construit dans Studio : maps, objets, réglages | Écrire des scripts, agir pendant une réservation de Studio | forge-studio, outils Studio du proxy. Réserve la zone du jeu |
+| Interface | sonnet, medium | Écrans, HUD, boutique, adaptation mobile | Logique serveur, achats | roblox-ui, skills d'interface et d'icônes |
+| Spécialiste sûr | opus, high | DataStore, achats, RemoteEvents, anti-triche, bug tenace | Les tâches courantes (trop cher) | roblox-security, roblox-datastores |
+| Testeur | sonnet, low | Playtest et verdict réussi, échoué ou non concluant, avec les erreurs | Corriger lui-même | forge-verify, roblox-testing. Réserve Studio le temps du test |
+| Relecteur | sonnet, medium (opus pour la sécurité) | Audit en lecture seule avec fichier et ligne | Écrire, relire un code qu'il a produit | roblox-reviewer. Lecture seule |
+| Artiste | sonnet, medium | Images, icônes, modèles 3D, textures, préparation à l'export | Envoyer un asset à Roblox sans accord | skills d'art et Blender, `roblox-asset-upload` après accord |
+| Scribe | haiku, low | Tient `forge/plan.json` et `forge/spec.md`, met à jour le graphe graphify, écrit les checkpoints | Modifier le jeu | Lecture de tout, écriture limitée à `forge/` |
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-ROLE-01 | P1 | Chaque tâche proposée porte un rôle, le modèle et l'effort en découlent par défaut, l'utilisateur peut les changer | Le plan affiche le rôle, le modèle et la raison |
+| F-ROLE-02 | P1 | Un rôle en lecture seule ne peut pas écrire (jeu ni fichiers), imposé par l'application et non par une consigne | Une écriture tentée par un Éclaireur ou un Relecteur est refusée |
+| F-ROLE-03 | P1 | Un seul écrivain par ressource, le Relecteur et le Testeur ne sont jamais l'auteur du travail qu'ils jugent | Le chef ne peut pas lancer l'auteur comme relecteur de sa propre tâche |
+| F-ROLE-04 | P2 | Outils et skills chargés selon le rôle (`--strict-mcp-config`) | Un Codeur ne charge ni les outils de montage ni ceux d'art |
+| F-ROLE-05 | P2 | Ordre type d'une fonction : Éclaireur, Codeur, Testeur, Relecteur, Scribe | Chaque étape reçoit le rapport de la précédente par le chef |
+| F-ROLE-06 | P2 | Rôles modifiables par l'utilisateur (ajouter, retirer, changer le modèle) | Un rôle ajouté apparaît dans le choix du chef |
+
+Règles : trois échecs d'un rôle montent d'un niveau de modèle (F-ORCH-03). Un seul agent agit dans Studio à la fois (F-COORD-05). Le nombre de rôles actifs reste sous le maximum fixé par l'utilisateur. Les rôles Artiste et Constructeur peuvent rester désactivés tant qu'aucun besoin ne se présente.
+
+À décider ensuite : si le Scribe est un agent ou un simple programme de l'application (le second coûte zéro token et est préférable pour la mise à jour du graphe).
+
 ### 6.4 Roblox (lot 4)
 
 | ID | Pri. | Exigence | Critère d'acceptation |
