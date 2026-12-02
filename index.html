@@ -92,7 +92,7 @@
     #views button[aria-current="true"] { background: var(--hover); border-color: var(--line); font-weight: 600; }
     #percent { margin-left: auto; color: var(--accent); font-weight: 600; }
     #body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-    #page { position: absolute; inset: 0; z-index: 10; overflow: auto; background: var(--bg); padding: 28px max(24px, calc(50% - 380px)); }
+    #page { position: absolute; inset: 0; z-index: 10; overflow: auto; background: var(--bg); padding: 28px 36px; }
     #page.map { padding: 0; overflow: hidden; }
     #page h1 { margin: 0 0 6px; font-size: 22px; }
     .blank { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
@@ -112,7 +112,7 @@
     .step.here::after { border-color: #ff4fa3; box-shadow: 0 0 0 4px #ff4fa333; }
     .step h2, #page h2 { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
     .step h2 em { margin-left: auto; font: normal 12px 'Segoe UI', sans-serif; color: var(--muted); }
-    #page ul { margin-top: 8px; }
+    #page ul { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 0 10px; align-items: start; }
     #page ul li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 4px; background: var(--panel); }
     #page li .name { flex: 1; }
     #page li.done .name { color: var(--muted); }
@@ -211,6 +211,7 @@
       <div id="list"></div>
     </section>
     <button id="theme" title="Switch theme"></button>
+    <button id="lang" data-notr title="Langue / Language">FR</button>
   </aside>
   <main>
     <div id="top" role="status"></div>
@@ -240,5 +241,6 @@
   <script src="renderer.js"></script>
   <script src="pages.js"></script>
   <script src="views.js"></script>
+  <script src="i18n.js"></script>
 </body>
 </html>

@@ -14,5 +14,5 @@ fs.renameSync(path.join(out, 'electron.exe'), path.join(out, 'BloxForge.exe'));
 for (const file of fs.readdirSync(__dirname)) {
   if (/\.(js|html|md)$|^package\.json$/.test(file) && !/^(test-|build\.js|README)/.test(file)) copy(file);
 }
-for (const dir of ['skills', 'node_modules/@xterm', 'node_modules/node-pty']) copy(dir);
+for (const dir of ['skills', 'assets', 'node_modules/@xterm', 'node_modules/node-pty']) if (fs.existsSync(from(dir))) copy(dir);
 console.log(path.join(out, 'BloxForge.exe'));

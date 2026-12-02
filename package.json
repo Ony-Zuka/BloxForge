@@ -1,5 +1,6 @@
 {
   "name": "bloxforge",
+  "productName": "BloxForge",
   "version": "0.1.0",
   "description": "A grid of Claude Code agents for Roblox",
   "main": "main.js",

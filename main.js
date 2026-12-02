@@ -76,9 +76,11 @@ const status = (id, state) => {
   send('status', id, state);
   if (state === 'working' || !win || win.isFocused() || !Notification.isSupported()) return;
   new Notification({
-    title: 'BloxForge', body: state === 'waiting' ? `Agent ${id} is waiting for you.` : `Agent ${id} finished.`,
+    title: 'BloxForge', body: state === 'waiting' ? `L'agent ${id} t'attend.` : `L'agent ${id} a terminé.`,
   }).on('click', () => win.show()).show();
 };
+
+const ICON = path.join(__dirname, 'assets', 'icon.png'); // drop the generated icon here (see docs/ICON_PROMPT.md)
 
 const team = createTeam({
   status,
@@ -267,7 +269,7 @@ if (process.env.BLOXFORGE_SMOKE) app.setPath('userData', path.join(process.env.B
 app.whenReady().then(() => {
   listen(TEAM_PIPE, team);
   win = new BrowserWindow({
-    width: 1600, height: 900, backgroundColor: '#100d17', title: 'BloxForge',
+    width: 1600, height: 900, backgroundColor: '#100d17', title: 'BloxForge', icon: fs.existsSync(ICON) ? ICON : undefined,
     autoHideMenuBar: true, minWidth: 900, minHeight: 600,
     // No Windows title bar or accent border: only the three window buttons, in the app's colors.
     titleBarStyle: 'hidden', accentColor: false,
@@ -394,7 +396,9 @@ function smoke(project) {
     await page(`showView('setup')`);
     await wait(2500);
     console.log('machine:', await page(`document.querySelector('#page h2').nextElementSibling.textContent`));
-    console.log('tools:', await page(`[...document.querySelectorAll('#page h2')].find((h) => h.textContent === 'Tools').nextElementSibling.textContent`));
+    console.log('tools:', await page(`[...document.querySelectorAll('#page h2')].find((h) => /^(Tools|Outils)$/.test(h.textContent)).nextElementSibling.textContent`));
+    console.log('lang:', await page(`document.documentElement.lang + ' ' + document.querySelector('#views button').textContent`));
+    console.log('untranslated:', await page(`JSON.stringify(untranslated())`));
     console.log('agents alive:', agents.size);
     await page(`$('fav-text').value = 'ping'; $('send-all').click()`); // last: Enter on the trust screen quits those agents
     console.log('send to all:', await page(`$('top').textContent`));
