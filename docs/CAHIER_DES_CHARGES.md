@@ -4,7 +4,7 @@ Version 1.0, brouillon à valider, 2026-11-28.
 
 Mise à jour 2026-12-02 : le projet est annulé comme produit à vendre et devient un outil personnel, centré sur Roblox uniquement. Sont suspendus, pas supprimés : la vente, la protection, le prix, la licence, les blocs par domaine (13.2), la traduction, le mode simple pour débutant et le mode 100 % local pour un acheteur sans abonnement. Règle de tri : ne développer que ce qui aide l'auteur à faire des jeux Roblox.
 
-État 2026-12-02, version Electron (le portage natif est abandonné) : construits, testés par `npm test` et le test de fumée, pas encore essayés avec de vrais agents : F-GRID-02, 03, F-QOL-05, F-COORD-01 à 04, 06, F-ORCH-03, F-TOK-01, F-VER-01, F-VAL-01, F-REV-01, F-RBX-01, F-TASK-01. F-QOL-01, 03, 07, F-COORD-05 (studio_reserve, studio_release, libération après 5 minutes). Non faits : le reste des P2 et P3.
+État 2026-12-02, version Electron (le portage natif est abandonné) : construits, testés par `npm test` et le test de fumée, pas encore essayés avec de vrais agents : F-GRID-02, 03, F-QOL-05, F-COORD-01 à 04, 06, F-ORCH-03, F-TOK-01, F-VER-01, F-VAL-01, F-REV-01, F-RBX-01, F-TASK-01. F-QOL-01, 02, 03, 07, F-GRID-06, F-COORD-05 (studio_reserve, studio_release, libération après 5 minutes). Non faits : le reste des P2 et P3.
 
 ## 1. Contexte et objectifs
 

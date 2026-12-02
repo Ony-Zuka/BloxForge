@@ -343,6 +343,14 @@ function drawFavorites() {
     return row;
   }));
 }
+// F-GRID-06: one instruction to every agent that is not busy.
+$('send-all').onclick = () => {
+  const text = $('fav-text').value.trim();
+  if (!text) return;
+  const idle = [...agents.entries()].filter(([, a]) => a.state.textContent !== 'working');
+  idle.forEach(([id]) => forge.input(id, `${text}\r`));
+  $('top').textContent = `Sent to ${idle.length} of ${agents.size} agent(s).`;
+};
 $('fav-add').onclick = () => {
   const text = $('fav-text').value.trim();
   if (!text) return;
