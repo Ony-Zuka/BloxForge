@@ -233,6 +233,13 @@ ipcMain.handle('open-obsidian', async (_e, project) => {
   return 'Asked Obsidian to open forge/. Nothing happens if Obsidian is not installed.';
 });
 
+// F-EXT-01: which optional tools are installed. Read only: nothing is installed or downloaded.
+const { execFile } = require('child_process');
+const probe = (cmd) => new Promise((done) => {
+  execFile(cmd, ['--version'], { timeout: 4000, windowsHide: true }, (err, out) => done(err ? null : String(out).trim().split(/\r?\n/)[0].slice(0, 60)));
+});
+ipcMain.handle('tools', async () => Promise.all(['rtk', 'graphify', 'ollama', 'headroom'].map(async (t) => [t, await probe(t)])));
+
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
 ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));
 ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
@@ -364,6 +371,9 @@ function smoke(project) {
     win.setContentSize(900, 600);
     await wait(1000);
     await shot('minimum');
+    await page(`showView('setup')`);
+    await wait(2500);
+    console.log('tools:', await page(`[...document.querySelectorAll('#page h2')].find((h) => h.textContent === 'Tools').nextElementSibling.textContent`));
     console.log('agents alive:', agents.size);
     await page(`$('fav-text').value = 'ping'; $('send-all').click()`); // last: Enter on the trust screen quits those agents
     console.log('send to all:', await page(`$('top').textContent`));

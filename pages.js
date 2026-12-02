@@ -300,6 +300,18 @@ addEventListener('keydown', (e) => {
   }
 }, true);
 
+// F-EXT-01: present or absent, with the version. Nothing is installed from here.
+function toolRows() {
+  const box = el('ul', 'full');
+  box.append(el('li', '', 'Checking...'));
+  forge.tools().then((list) => box.replaceChildren(...list.map(([name, version]) => {
+    const row = el('li');
+    row.append(el('span', 'name', name), el('span', 'chip', version ? `installed: ${version}` : 'not installed'));
+    return row;
+  })));
+  return box;
+}
+
 function setupPage() {
   const mode = (title, text) => card(title, text, button('Choose'));
   return [heading('Setup', 'First start: your machine, where your data lives, and which models to use. Nothing is checked or installed yet.', true),
@@ -307,6 +319,7 @@ function setupPage() {
     el('h2', '', 'Your data'), el('p', 'note', 'Stored on this PC.'), button('Change folder'),
     el('h2', '', 'Mode'), grid(mode('Subscription', 'Your Claude account.'), mode('Free keys', 'Your own keys, off by default.'), mode('Local', 'Models on your graphics card.')),
     el('h2', '', 'Models'), rows([['Online: Opus, Sonnet, Haiku', 'through Claude Code'], ['Free providers', 'not connected'], ['Local models', 'none installed']]),
+    el('h2', '', 'Tools'), toolRows(),
     el('h2', '', 'Computer use'), el('p', 'note', 'See the halo and the stop hint. No agent controls anything.'),
     button('Preview the halo', () => haloPreview(true))];
 }
