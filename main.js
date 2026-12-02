@@ -308,8 +308,6 @@ function smoke(project) {
     console.log('team saved:', await page(`localStorage['team:' + project]`), 'start enabled:', !(await page(`$('load-team').disabled`)));
     await page(`$('fav-text').value = 'hello'; $('fav-add').click()`);
     console.log('favorites:', await page(`localStorage.favs`));
-    await page(`$('fav-text').value = 'ping'; $('send-all').click()`);
-    console.log('send to all:', await page(`$('top').textContent`));
     await page(`{ const i = document.querySelector('.agent input'); i.value = 'Renamed'; i.dispatchEvent(new Event('input')); }`);
     await wait(300);
     console.log('directory:', team.handle({ tool: 'list_agents', agent: 1 }) instanceof Promise ? (await team.handle({ tool: 'list_agents', agent: 1 })).split('\n').slice(0, 5).join(' / ') : '');
@@ -362,6 +360,8 @@ function smoke(project) {
     await wait(1000);
     await shot('minimum');
     console.log('agents alive:', agents.size);
+    await page(`$('fav-text').value = 'ping'; $('send-all').click()`); // last: Enter on the trust screen quits those agents
+    console.log('send to all:', await page(`$('top').textContent`));
     win.close();
   });
 }
