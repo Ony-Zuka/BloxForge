@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('forge', {
   onData: (f) => ipcRenderer.on('data', (_e, id, d) => f(id, d)),
   onExit: (f) => ipcRenderer.on('exit', (_e, id) => f(id)),
   onStatus: (f) => ipcRenderer.on('status', (_e, id, state) => f(id, state)),
+  onTokens: (f) => ipcRenderer.on('tokens', (_e, id, t) => f(id, t)),
   onPlan: (f) => ipcRenderer.on('plan', (_e, tasks, max) => f(tasks, max)),
   answerPlan: (ok) => ipcRenderer.send('plan-answer', ok),
   onSpawn: (f) => ipcRenderer.on('spawn', (_e, spec) => f(spec)),

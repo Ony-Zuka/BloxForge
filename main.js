@@ -7,10 +7,12 @@ const pty = require('node-pty');
 const { createTeam, listen } = require('./orchestra');
 const { syncSkills } = require('./skills-sync');
 const { fetchStats } = require('./stats');
+const { sessionTokens } = require('./tokens');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
 const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
 const agents = new Map();
+const sessions = new Map(); // agent id -> conversation id, to count its tokens
 let win;
 const TEAM_PIPE = `\\\\.\\pipe\\bloxforge-team-${process.pid}`;
 let master = null; // { id, project }
@@ -143,8 +145,10 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
     team.setMax(role.max);
   }
   let term;
+  let args;
   try {
-    term = pty.spawn(CLAUDE, agentArgs(project, id, slot, role), {
+    args = agentArgs(project, id, slot, role);
+    term = pty.spawn(CLAUDE, args, {
       cwd: project, cols, rows, name: 'xterm-256color',
       env: { ...process.env, BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_AGENT: String(id) },
     });
@@ -154,15 +158,22 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
   }
   if (role?.master) master = { id, project };
   agents.set(id, term);
+  sessions.set(id, args[Math.max(args.indexOf('--resume'), args.indexOf('--session-id')) + 1]);
   term.onData((d) => send('data', id, d));
   term.onExit(() => {
     agents.delete(id);
+    sessions.delete(id);
     team.release(id);
     if (role?.worker) team.exited(role.worker);
     if (master?.id === id) { master = null; settlePlan(false); send('plan', null); }
     send('exit', id);
   });
 });
+
+// ponytail: transcripts re-read every 5 s. Fine for a few MB; track the file offset if it gets slow.
+setInterval(() => {
+  for (const [id, session] of sessions) { const t = sessionTokens(session); if (t) send('tokens', id, t); }
+}, 5000);
 
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
 ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));

@@ -121,7 +121,9 @@ async function addAgent(role) {
   const usage = el('div', 'agent-usage'); // not "usage": #page takes the view name as its class
   const context = DEMO.context[(id - 1) % DEMO.context.length];
   usage.title = 'Demo data: nothing is read from this agent yet';
-  usage.append(el('span', 'chip demo', 'demo'), el('span', '', `context ${context}%`), bar(context),
+  const tokens = el('span', 'chip', 'tokens: ...');
+  tokens.dataset.tokens = id;
+  usage.append(tokens, el('span', 'chip demo', 'demo'), el('span', '', `context ${context}%`), bar(context),
     button('Compact'), button('Clear'), button('Checkpoint'));
   box.append(usage);
   const name = box.querySelector('input');
@@ -200,6 +202,14 @@ forge.onData((id, data) => {
   setState(agent, 'working');
   clearTimeout(agent.timer);
   agent.timer = setTimeout(() => setState(agent, 'idle'), 1500);
+});
+
+const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
+forge.onTokens((id, t) => {
+  const chip = document.querySelector(`[data-tokens="${id}"]`);
+  if (!chip) return;
+  chip.textContent = `tokens: ${short(t.input + t.output)}`;
+  chip.title = `Input ${t.input}, output ${t.output}, cache ${t.cache} (cache reads and writes counted apart)`;
 });
 
 forge.onStatus((id, state) => {
