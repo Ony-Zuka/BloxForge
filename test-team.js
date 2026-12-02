@@ -77,6 +77,18 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   await assert.rejects(propose([task]), /Limit is 1/); // still open: counts
   team.exited(launched[0].name);
   assert((await propose([task])).startsWith('Approved'));
+  const t2 = createTeam({ approve: async () => true, launch: (w) => launched.push(w) });
+  t2.setMax(5);
+  const p2 = () => t2.handle({ tool: 'propose_workers', args: { tasks: [{ ...task, title: 'Retry' }] }, master: true });
+  for (let i = 0; i < 2; i++) {
+    await p2();
+    const w = launched[launched.length - 1];
+    assert.strictEqual(w.model, 'sonnet');
+    await t2.handle({ tool: 'report_done', args: { success: false, summary: 'no' }, worker: w.name });
+  }
+  await p2();
+  assert.strictEqual(launched[launched.length - 1].model, 'opus');
+  console.log('OK: third attempt goes one model up');
   console.log('OK: MCP plan, report, cap frees when a worker closes');
   master.end(); worker.end(); server.close();
 })();

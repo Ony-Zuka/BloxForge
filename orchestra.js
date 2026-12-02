@@ -65,6 +65,15 @@ function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, 
   async function propose(args) {
     if (!Array.isArray(args.tasks) || !args.tasks.length) throw new Error('"tasks" must be a non-empty list');
     const tasks = args.tasks.map(check);
+    // F-ORCH-03: the third attempt at a task goes one model up. The app does it, not the master.
+    for (const task of tasks) {
+      const failures = [...workers.values()].filter((w) => w.title === task.title && (w.status === 'failed' || w.status === 'stopped')).length;
+      const up = MODELS[MODELS.indexOf(task.model) + 1];
+      if (failures >= 2 && up) {
+        task.reason += ` Raised from ${task.model} to ${up} after ${failures} failures.`;
+        task.model = up;
+      }
+    }
     if (asking) throw new Error('A plan is already waiting for the user');
     room(tasks.length);
     asking = true;
