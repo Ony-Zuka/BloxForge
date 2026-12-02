@@ -264,8 +264,11 @@ $('plan-yes').onclick = () => answerPlan(true);
 $('plan-no').onclick = () => answerPlan(false);
 $('plan').oncancel = () => forge.answerPlan(false);
 
+// Where all the games live. Default D:\RobloxGames; changed in Setup.
+const gamesRoot = () => localStorage.gamesRoot || 'D:\\RobloxGames';
+
 $('open').onclick = async () => {
-  const dir = await forge.pick(localStorage.gamesRoot);
+  const dir = await forge.pick(gamesRoot());
   if (!dir) return;
   localStorage.project = dir;
   remember(dir);
