@@ -39,4 +39,10 @@ function restore(cwd, commit) {
   git(cwd, ['checkout', commit, '--', '.']);
 }
 
-module.exports = { snapshot, list, restore };
+// Files modified since the last commit, as git shows them. Not trimmed: the first column can be a space.
+function changed(cwd) {
+  const out = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  return out.split('\n').filter(Boolean).slice(0, 200);
+}
+
+module.exports = { snapshot, list, restore, changed };

@@ -233,6 +233,25 @@ setInterval(() => {
 }, 5000);
 
 // F-VER-01: save and restore versions of the game folder. A restore asks which version, and keeps the one it replaces.
+ipcMain.handle('history', (_e, project) => {
+  try {
+    return { changed: versions.changed(project), versions: versions.list(project).map(({ time, label }) => ({ time, label: label.replace('BloxForge: ', '') })) };
+  } catch { return null; } // not a git folder
+});
+// The skills really on disk: ours, then the ones already in the game.
+ipcMain.handle('skills', (_e, project) => {
+  const read = (root) => {
+    try {
+      return fs.readdirSync(root).map((name) => {
+        const text = readText(path.join(root, name, 'SKILL.md'));
+        return text && [name, (/^description:\s*(.+)$/m.exec(text)?.[1] ?? '').slice(0, 200)];
+      }).filter(Boolean);
+    } catch { return []; }
+  };
+  const shipped = read(path.join(__dirname, 'skills'));
+  const names = new Set(shipped.map(([n]) => n));
+  return { shipped, own: project ? read(path.join(project, '.claude', 'skills')).filter(([n]) => !names.has(n)) : [] };
+});
 ipcMain.handle('save-version', (_e, project) => {
   try { versions.snapshot(project, 'saved by you'); return 'Version saved.'; } catch (e) { return `Not saved: ${e.message.split(String.fromCharCode(10))[0]}`; }
 });

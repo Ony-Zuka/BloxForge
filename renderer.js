@@ -74,7 +74,16 @@ function maximize(box) {
 
 // Subscription limits, as Claude Code reports them after an agent's first reply.
 const limits = {};
-forge.onLimits((l) => { Object.assign(limits, l); overview(); });
+forge.onLimits(({ limits: l, agent: id, context, duration }) => {
+  Object.assign(limits, l);
+  const agent = agents.get(id);
+  if (agent) {
+    if (Number.isFinite(context)) agent.setContext(Math.round(context));
+    if (Number.isFinite(duration)) agent.duration = duration;
+  }
+  overview();
+  if (typeof view !== 'undefined' && view === 'usage') renderPage();
+});
 
 // Side list and top bar. Only what the app really knows.
 function overview() {
@@ -132,12 +141,20 @@ async function addAgent(role) {
     + `<button class="icon zoom" title="Maximize or restore" aria-label="Maximize or restore">${ICONS.max}</button>`
     + `<button class="icon close" title="Close agent" aria-label="Close agent">${ICONS.close}</button></div><div class="term"></div>`;
   const usage = el('div', 'agent-usage'); // not "usage": #page takes the view name as its class
-  const context = DEMO.context[(id - 1) % DEMO.context.length];
-  usage.title = 'Demo data: nothing is read from this agent yet';
   const tokens = el('span', 'chip', 'tokens: ...');
   tokens.dataset.tokens = id;
-  usage.append(tokens, el('span', 'chip demo', 'demo'), el('span', '', `context ${context}%`), bar(context),
-    button('Compact'), button('Clear'), button('Checkpoint'));
+  const percent = el('span', '', 'context -');
+  const track = bar(0);
+  // A command is typed only into an idle agent: Enter must never answer a question on screen.
+  const type = (command) => {
+    const agent = agents.get(id);
+    if (agent.hooked && box.dataset.state === 'idle') forge.input(id, `${command}\r`);
+    else $('top').textContent = 'Wait until the agent has answered and is idle.';
+  };
+  usage.append(tokens, percent, track,
+    button('Compact', () => type('/compact')),
+    button('Clear', () => { if (confirm(localStorage.lang === 'en' ? 'Clear this conversation?' : 'Effacer cette conversation ?')) type('/clear'); }),
+    button('Checkpoint', async () => { $('top').textContent = await forge.saveVersion(role?.project || project); }));
   box.append(usage);
   const name = box.querySelector('input');
   name.value = role?.master ? 'Master' : role?.worker ? `${role.worker} ${role.title}` : `Agent ${id}`;
@@ -180,7 +197,12 @@ async function addAgent(role) {
   }
   const color = AGENT_COLORS[(id - 1) % AGENT_COLORS.length];
   box.style.setProperty('--agent', color);
-  const agent = { term, fit, box, slot, role, color, state: box.querySelector('.state'), timer: 0 };
+  const agent = { term, fit, box, slot, role, color, state: box.querySelector('.state'), timer: 0, context: null, duration: 0 };
+  agent.setContext = (value) => {
+    agent.context = value;
+    percent.textContent = `context ${value}%`;
+    track.firstChild.style.width = `${value}%`;
+  };
   agents.set(id, agent);
   if (role?.master) $('master').disabled = true;
   layout();

@@ -11,11 +11,9 @@ const recent = () => {
 };
 const folderName = (dir) => dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
 
-function heading(title, text, demo) {
+function heading(title, text) {
   const head = el('header', 'head');
-  const h1 = el('h1', '', title);
-  if (demo) h1.append(el('span', 'chip demo', 'Demo data'));
-  head.append(h1, el('p', 'note', text));
+  head.append(el('h1', '', title), el('p', 'note', text));
   return head;
 }
 
@@ -185,25 +183,7 @@ function statsPage() {
   return parts;
 }
 
-// ---- Screens not wired yet ----
-// Everything fictitious is here, so wiring a screen means replacing its entry.
-const DEMO = {
-  context: [34, 61, 18, 72], // percent of context, one per panel in turn
-  limits: [['5-hour limit', 42], ['Weekly limit', 18]],
-  agents: [['Agent 1', '1 h 12', 148, '212k'], ['Agent 2', '38 min', 64, '96k'], ['w1 Shop', '9 min', 17, '31k']],
-  tasks: {
-    'To do': [['Daily reward', 'sonnet'], ['Ice zone', 'opus']],
-    'In progress': [['Shop screen', 'sonnet', 'w1 Shop'], ['Tree models', 'haiku', 'Agent 2']],
-    'To review': [['Data saving', 'opus', 'Agent 1']],
-    Approved: [['Coin pickup', 'haiku', 'Agent 1'], ['Round timer', 'haiku', 'Agent 2']],
-  },
-  changes: [['Agent 1', 'ServerScriptService/CoinService', '+48 -6'], ['w1 Shop', 'StarterGui/Shop', '+212 -0'], ['Agent 2', 'Workspace/Forest', '36 parts']],
-  history: [['Today 14:10', 'Coin pickup checks distance'], ['Today 11:02', 'First obstacle course'], ['Yesterday', 'Project created']],
-  skills: [['forge-method', 'Design work that does not repeat itself'], ['forge-explore', 'Understand the game before changing it'],
-    ['forge-studio', 'Work safely in Roblox Studio'], ['forge-verify', 'Prove a change works']],
-  machine: [['Claude Code', 'found'], ['Roblox Studio', 'found'], ['Blender', 'not found'], ['Free video memory', '3.1 GB'], ['Free disk', '120 GB']],
-};
-
+// ---- Usage, tasks, changes, skills ----
 function meter(label, percent) {
   const box = el('div', 'meter');
   const text = el('div', 'row');
@@ -215,26 +195,39 @@ function meter(label, percent) {
 // Marks a node with the color of the agent's panel.
 function paint(node, name) {
   const live = [...agents.values()].find((a) => a.box.querySelector('input').value === name);
-  const i = DEMO.agents.findIndex(([n]) => n === name);
+  if (!live) return;
   node.classList.add('by-agent');
-  node.style.setProperty('--agent', live?.color ?? AGENT_COLORS[Math.max(0, i)]);
+  node.style.setProperty('--agent', live.color);
 }
 
-function rows(list, ...actions) {
+function rows(list) {
   const ul = el('ul', 'full');
   ul.append(...list.map(([name, ...rest]) => {
     const row = el('li');
-    row.append(el('span', 'name', name), ...rest.map((v) => el('span', 'chip', String(v))), ...actions.map((a) => button(a)));
-    if (DEMO.agents.some(([n]) => n === name)) paint(row, name);
+    row.append(el('span', 'name', name), ...rest.map((v) => el('span', 'chip', String(v))));
+    paint(row, name);
     return row;
   }));
   return ul;
 }
 
+// Filled when the app answers, so a page never shows made-up values meanwhile.
+function later(promise, build) {
+  const box = el('div');
+  box.append(el('p', 'note', 'Checking...'));
+  promise.then((value) => box.replaceChildren(...build(value)));
+  return box;
+}
+
 function usagePage() {
-  return [heading('Usage', 'Limits shared by all agents, then each agent. Not read from Claude Code yet.', true),
-    ...DEMO.limits.map(([label, p]) => meter(label, p)),
-    el('h2', '', 'Per agent: duration, tool actions, estimated tokens'), rows(DEMO.agents, 'Checkpoint')];
+  const meters = [['five_hour', '5-hour limit'], ['seven_day', 'Weekly limit']]
+    .filter(([key]) => limits[key] && limits[key].resets_at * 1000 > Date.now())
+    .map(([key, label]) => meter(label, Math.round(limits[key].used_percentage)));
+  const list = [...agents.values()].map((a) => [a.box.querySelector('input').value, `${Math.round(a.duration / 60000)} min`,
+    a.context === null ? 'context -' : `context ${a.context}%`, a.box.querySelector('[data-tokens]').textContent]);
+  return [heading('Usage', 'Limits shared by all agents, then each agent.'),
+    ...(meters.length ? meters : [el('p', 'note', 'Limits appear after the first reply of an agent.')]),
+    el('h2', '', 'Per agent: duration, context, tokens'), list.length ? rows(list) : el('p', 'note', 'No agent open.')];
 }
 
 // F-TASK-01: the columns follow the real state of the master's workers. A finished worker waits for you to approve it.
@@ -265,27 +258,33 @@ function tasksPage() {
 }
 
 function changesPage() {
-  return [heading('Changes', 'Accept or redo what an agent changed, and go back to an earlier version.', true),
-    el('h2', '', 'Waiting for you'), rows(DEMO.changes, 'Accept', 'Redo'),
-    el('h2', '', 'History'), rows(DEMO.history, 'Restore')];
+  const head = heading('Changes', 'Files changed since the last commit, and the saved versions of the game.');
+  if (!project) return [head, el('p', 'note', 'Open your game folder first.')];
+  return [head, later(forge.history(project), (got) => {
+    if (!got) return [el('p', 'note', 'This game folder is not a git repository: no history to show.')];
+    const act = (call) => async () => { const text = await call(project); renderPage(); $('top').textContent = text; };
+    return [
+      el('h2', '', 'Changed files'), got.changed.length ? rows(got.changed.map((l) => [l.slice(3), l.slice(0, 2).trim()])) : el('p', 'note', 'No change.'),
+      el('h2', '', 'History'), got.versions.length ? rows(got.versions.map((v) => [v.label, new Date(v.time).toLocaleString()])) : el('p', 'note', 'No saved version yet.'),
+      button('Save a version', act(forge.saveVersion)), button('Restore a version', act(forge.restoreVersion)),
+    ];
+  })];
 }
 
 function skillsPage() {
-  const list = el('ul', 'full');
-  list.append(...DEMO.skills.map(([name, text]) => {
-    const row = el('li');
-    const box = el('input');
-    box.type = 'checkbox';
-    box.checked = true;
-    box.disabled = true;
-    box.title = 'Not connected yet';
-    box.setAttribute('aria-label', name);
-    row.append(box, el('span', 'name', name), el('span', 'note', text));
-    return row;
-  }));
-  return [heading('Skills', 'Switches have no effect yet: every shipped skill stays on.', true),
-    el('h2', '', 'Shipped with BloxForge'), list,
-    el('h2', '', 'Yours'), el('p', 'note', 'No skill added yet.'), button('Add a skill')];
+  const list = (items) => {
+    const ul = el('ul', 'full');
+    ul.append(...items.map(([name, text]) => {
+      const row = el('li');
+      row.append(el('span', 'name', name), el('span', 'note', text));
+      return row;
+    }));
+    return ul;
+  };
+  return [heading('Skills', 'Read from the disk. Every agent can use them.'), later(forge.skills(project), ({ shipped, own }) => [
+    el('h2', '', 'Shipped with BloxForge'), list(shipped),
+    el('h2', '', 'In this game'), own.length ? list(own) : el('p', 'note', 'No skill added yet.'),
+  ])];
 }
 
 // Preview inside this window only. The real one has to sit around the whole screen.
@@ -313,12 +312,7 @@ function toolRows() {
 }
 
 // F-LOC-01: the real machine, read when the page opens.
-function machineRows() {
-  const box = el('div');
-  box.append(rows(DEMO.machine));
-  forge.machine().then((list) => box.replaceChildren(rows(list)));
-  return box;
-}
+const machineRows = () => later(forge.machine(), (list) => [rows(list)]);
 
 // One folder for all games: Claude Code trusts it and everything inside, so no trust question per game.
 async function pickGamesRoot() {
@@ -330,13 +324,11 @@ async function pickGamesRoot() {
 }
 
 function setupPage() {
-  const mode = (title, text) => card(title, text, button('Choose'));
-  return [heading('Setup', 'First start: your machine, where your data lives, and which models to use. Nothing is checked or installed yet.', true),
+  return [heading('Setup', 'Your machine, your games folder and your tools.'),
     el('h2', '', 'This machine'), machineRows(),
     el('h2', '', 'Games folder'), el('p', 'note', gamesRoot()),
     button('Choose folder', pickGamesRoot),
-    el('h2', '', 'Mode'), grid(mode('Subscription', 'Your Claude account.'), mode('Free keys', 'Your own keys, off by default.'), mode('Local', 'Models on your graphics card.')),
-    el('h2', '', 'Models'), rows([['Online: Opus, Sonnet, Haiku', 'through Claude Code'], ['Free providers', 'not connected'], ['Local models', 'none installed']]),
+    el('h2', '', 'Models'), rows([['Online: Opus, Sonnet, Haiku', 'through Claude Code']]),
     el('h2', '', 'Tools'), toolRows(),
     el('h2', '', 'Computer use'), el('p', 'note', 'See the halo and the stop hint. No agent controls anything.'),
     button('Preview the halo', () => haloPreview(true))];
