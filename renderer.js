@@ -343,6 +343,23 @@ function drawFavorites() {
     return row;
   }));
 }
+// F-GRID-05: a team preset is the plain agent count plus the master, if one is open. Workers come from the master's plan.
+const preset = () => { try { return JSON.parse(localStorage[`team:${project}`] || 'null'); } catch { return null; } };
+const showPreset = () => { $('load-team').disabled = !preset(); };
+$('save-team').onclick = () => {
+  const all = [...agents.values()];
+  const master = all.find((a) => a.role?.master);
+  localStorage[`team:${project}`] = JSON.stringify({ plain: all.filter((a) => !a.role).length, max: master ? master.role.max : 0 });
+  showPreset();
+  $('top').textContent = 'Team saved.';
+};
+$('load-team').onclick = async () => {
+  const p = preset();
+  if (!p) return;
+  await launch(p.plain);
+  if (p.max && !$('master').disabled) await addAgent({ master: true, max: p.max });
+};
+showPreset();
 // F-GRID-06: one instruction to every agent that is not busy.
 $('send-all').onclick = () => {
   const text = $('fav-text').value.trim();
