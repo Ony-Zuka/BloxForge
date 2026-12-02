@@ -352,6 +352,7 @@ function smoke(project) {
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"doing"', '"done"'));
     await wait(2500);
     console.log('after change:', await page(`$('percent').textContent`));
+    await page(`{ const i = document.querySelectorAll('.agent input')[1]; i.value = 'Gameplay scripts'; }`);
     for (const name of ['specification', 'map']) {
       await page(`showView('${name}')`);
       await wait(500);
@@ -360,6 +361,7 @@ function smoke(project) {
     await page(`applyTheme('dark')`);
     await wait(500);
     await shot('map-dark');
+    console.log('map agents:', await page(`[...document.querySelectorAll('svg.map title')].map((t) => t.textContent).filter((t) => t.endsWith('works here')).join(' / ')`));
     await page(`applyTheme('dark'); showView('home')`);
     await wait(500);
     await shot('home');

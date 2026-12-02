@@ -218,6 +218,15 @@ function gameMap() {
     const hub = at(angle, 170);
     const inArea = plan.items.filter((i) => i.area === area);
     link([0, 0], hub, color);
+    // F-MAP-01: an agent whose name mentions the area, or a task that is in progress here, shows as a dot in its own color.
+    const doing = inArea.filter((i) => i.status === 'doing').map((i) => i.title.toLowerCase());
+    [...agents.values()].filter((ag) => {
+      const name = ag.box.querySelector('input').value.toLowerCase();
+      return ag.state.textContent !== 'stopped' && (name.includes(area.toLowerCase()) || doing.some((t) => name.includes(t)));
+    }).forEach((ag, n) => {
+      const [dx, dy] = at(angle + Math.PI / 2, 22 + n * 18);
+      node([hub[0] + dx, hub[1] + dy], 7, { fill: ag.color, stroke: 'var(--fg, #fff)', 'stroke-width': 1.5 }, `${ag.box.querySelector('input').value} works here`);
+    });
     const kinds = [...new Set(inArea.map((i) => i.kind))].slice(0, 8);
     kinds.forEach((kind, k) => {
       const width = (sector * 0.9) / kinds.length;
