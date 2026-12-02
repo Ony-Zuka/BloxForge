@@ -220,6 +220,14 @@ ipcMain.handle('open-studio', async (_e, project) => {
   return (await shell.openPath(path.join(project, place))) || `Opening ${place}.`;
 });
 
+// F-EXT-05: obsidian://open?path=<absolute folder>. Obsidian answers only if it is installed; the link format is not checked here.
+ipcMain.handle('open-obsidian', async (_e, project) => {
+  const forgeDir = path.join(project, 'forge');
+  if (!fs.existsSync(forgeDir)) return 'No forge/ folder yet.';
+  await shell.openExternal(`obsidian://open?path=${encodeURIComponent(forgeDir)}`);
+  return 'Asked Obsidian to open forge/. Nothing happens if Obsidian is not installed.';
+});
+
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
 ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));
 ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());

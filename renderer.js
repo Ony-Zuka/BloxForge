@@ -46,7 +46,7 @@ function openProject(dir) {
   $('path').title = dir;
   $('path').classList.add('set');
   $('add').disabled = false;
-  $('save-version').disabled = $('restore-version').disabled = $('open-folder').disabled = $('open-studio').disabled = false;
+  $('save-version').disabled = $('restore-version').disabled = $('open-folder').disabled = $('open-studio').disabled = $('open-obsidian').disabled = false;
   $('master').disabled = [...agents.values()].some((a) => a.role?.master);
   // views.js loads after this file; on startup it asks for the plan itself.
   if (typeof showView === 'function') {
@@ -316,7 +316,8 @@ addEventListener('keydown', (e) => {
 
 // F-QOL-07
 $('open-folder').onclick = async () => { $('top').textContent = await forge.openFolder(project); };
-$('open-studio').onclick = async () => { $('top').textContent = await forge.openStudio(project); };
+$('open-obsidian').onclick = async () => { $('top').textContent = await forge.openObsidian(project); };
+$('open-studio').onclick =async () => { $('top').textContent = await forge.openStudio(project); };
 
 // F-QOL-03: favorite prompts. A click types the text into the focused agent (or the first one) without pressing Enter.
 function favorites() {
