@@ -245,12 +245,18 @@ function tasksPage() {
     return card(name, `${list.length} task(s)`, ...list.map((w) => {
       const task = el('div', 'task');
       task.append(el('span', 'grow', w.title), el('span', 'chip', w.model), el('span', 'chip', w.status));
+      if (w.playtest) {
+        const chip = el('span', 'chip', `playtest ${w.playtest.verdict}`);
+        chip.title = w.playtest.evidence || 'No evidence given';
+        task.append(chip);
+      }
       paint(task, `${w.name} ${w.title}`);
       if (name === 'To review') {
         const reviewed = !w.sensitive || workerList.some((r) => r.role === 'reviewer' && r.status === 'done');
         const approve = button(reviewed ? 'Approve' : 'Needs a reviewer', () => { approved.add(w.name); renderPage(); });
         approve.disabled = !reviewed;
         task.append(approve);
+        if (w.canRedo) task.append(button('Refuse', async () => { $('top').textContent = await forge.redoWorker(w.name); }));
       }
       return task;
     }));

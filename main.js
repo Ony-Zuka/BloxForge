@@ -87,7 +87,10 @@ const team = createTeam({
     answerPlan = resolve;
     send('plan', tasks, max);
   }),
-  launch: (w) => send('spawn', { worker: w.name, title: w.title, model: w.model, effort: w.effort, role: w.role, project: master.project }),
+  launch: (w) => {
+    try { w.base = versions.snapshot(master.project, `before ${w.name}`); } catch { /* not a git folder: no redo */ }
+    send('spawn', { worker: w.name, title: w.title, model: w.model, effort: w.effort, role: w.role, project: master.project });
+  },
 });
 const settlePlan = (ok) => { answerPlan?.(ok); answerPlan = null; };
 ipcMain.on('plan-answer', (_e, ok) => settlePlan(ok === true));
@@ -108,7 +111,7 @@ function agentArgs(project, id, slot, role) {
   if (role?.worker) {
     const w = team.worker(role.worker);
     return [...args, '--session-id', crypto.randomUUID(), '--model', w.model, '--effort', w.effort,
-      '--allowedTools', 'mcp__team__report_done,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task',
+      '--allowedTools', 'mcp__team__report_done,mcp__team__report_playtest,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task',
       // Read-only roles: no edit tools, and plan mode asks before anything else that changes state.
       ...(w.readOnly ? ['--disallowedTools', 'Edit,Write,NotebookEdit', '--permission-mode', 'plan'] : []), '--', `Read ${writeBrief(project, w)} and do the task in it.`];
   }
@@ -194,6 +197,18 @@ ipcMain.handle('restore-version', async (_e, project) => {
   });
   if (r.response === list.length) return 'Cancelled.';
   try { versions.restore(project, list[r.response].commit); return 'Restored. Your previous state is in the list.'; } catch (e) { return `Not restored: ${e.message.split(String.fromCharCode(10))[0]}`; }
+});
+
+// F-VAL-01: refuse a worker's result. The folder goes back to how it was before the worker, and the refused state stays in the history.
+ipcMain.handle('redo-worker', async (_e, name) => {
+  const w = team.worker(name);
+  if (!w?.base || !master) return 'No saved state for this worker.';
+  const r = await dialog.showMessageBox(win, {
+    type: 'warning', buttons: ['Refuse and go back', 'Cancel'], defaultId: 1, cancelId: 1,
+    message: `Undo everything since ${name} started?`, detail: 'This also removes changes other agents made since then. The current state is saved first and can be restored.',
+  });
+  if (r.response !== 0) return 'Cancelled.';
+  try { versions.restore(master.project, w.base); return 'Back to before the worker. Ask the master to redo the task.'; } catch (e) { return `Not restored: ${e.message.split(String.fromCharCode(10))[0]}`; }
 });
 
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));

@@ -54,7 +54,7 @@ function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, 
   const changed = () => {
     for (const done of waiting) done();
     waiting.clear();
-    onWorkers([...workers.values()].map(({ name, title, role, model, status, alive, sensitive }) => ({ name, title, role, model, status, alive, sensitive: !!sensitive })));
+    onWorkers([...workers.values()].map(({ name, title, role, model, status, alive, sensitive, playtest, base }) => ({ name, title, role, model, status, alive, sensitive: !!sensitive, playtest: playtest || null, canRedo: !!base })));
   };
   const room = (count) => {
     if (alive() + count > max) {
@@ -155,6 +155,17 @@ function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, 
         return 'ok';
       }
       if (tool === 'claim' && !worker && Number.isInteger(args.agent) && typeof args.file === 'string') return this.claim(args.agent, args.file);
+      // F-RBX-01: a verdict with evidence. "unknown" is a valid answer; a pass without evidence is not.
+      if (worker && tool === 'report_playtest') {
+        const w = workers.get(worker);
+        const verdict = ['passed', 'failed', 'unknown'].includes(args.verdict) ? args.verdict : null;
+        const evidence = String(args.evidence ?? '').trim().slice(0, 1000);
+        if (!verdict) throw new Error('"verdict" must be passed, failed or unknown');
+        if (verdict !== 'unknown' && !evidence) throw new Error('Give the evidence: what you ran and what you saw');
+        w.playtest = { verdict, evidence };
+        changed();
+        return 'Playtest verdict recorded.';
+      }
       if (worker && tool === 'report_done') return report(worker, args);
       if (master && tool === 'propose_workers') return propose(args);
       if (master && tool === 'get_workers') return list(args);

@@ -69,6 +69,11 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   await worker.tool('report_done', { success: true, summary: 'shop built' });
   const report = (await waited).content[0].text;
   assert(report.includes('done\nshop built') && report.includes('SENSITIVE'));
+  const pt = (args) => team.handle({ tool: 'report_playtest', args, worker: launched[0].name });
+  await assert.rejects(pt({ verdict: 'passed' }), /evidence/);
+  await assert.rejects(pt({ verdict: 'great', evidence: 'x' }), /verdict/);
+  await pt({ verdict: 'unknown' });
+  await pt({ verdict: 'passed', evidence: 'Ran 3 rounds, no errors in output' });
   await assert.rejects(propose([task]), /Limit is 1/); // still open: counts
   team.exited(launched[0].name);
   assert((await propose([task])).startsWith('Approved'));

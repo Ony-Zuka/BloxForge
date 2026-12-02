@@ -21,6 +21,10 @@ const PEER = [{
 }];
 
 const OWN = WORKER ? [{
+  name: 'report_playtest',
+  description: 'Record the result of a playtest. passed or failed needs evidence (what you ran, what you saw). Use unknown if you could not run it.',
+  inputSchema: object({ verdict: { type: 'string', enum: ['passed', 'failed', 'unknown'] }, evidence: string }),
+}, {
   name: 'report_done',
   description: 'Tell the master your task is over. Call it once, at the end.',
   inputSchema: object({ success: { type: 'boolean' }, summary: { type: 'string', description: 'What changed, what you verified, what is left' } }),
