@@ -295,6 +295,16 @@ function smoke(project) {
     await page(`document.querySelector('.agent .zoom').click()`);
     await wait(1000);
     await shot('restored');
+    // UI checks: save/start team, favorites, send to all, rename reaching the team directory.
+    await page(`$('save-team').click()`);
+    console.log('team saved:', await page(`localStorage['team:' + project]`), 'start enabled:', !(await page(`$('load-team').disabled`)));
+    await page(`$('fav-text').value = 'hello'; $('fav-add').click()`);
+    console.log('favorites:', await page(`localStorage.favs`));
+    await page(`$('fav-text').value = 'ping'; $('send-all').click()`);
+    console.log('send to all:', await page(`$('top').textContent`));
+    await page(`{ const i = document.querySelector('.agent input'); i.value = 'Renamed'; i.dispatchEvent(new Event('input')); }`);
+    await wait(300);
+    console.log('directory:', team.handle({ tool: 'list_agents', agent: 1 }) instanceof Promise ? (await team.handle({ tool: 'list_agents', agent: 1 })).split('\n').slice(0, 5).join(' / ') : '');
     // Write the example plan, then change it, to see the pages follow the file.
     const file = path.join(project, 'forge', 'plan.json');
     fs.rmSync(file, { force: true });
