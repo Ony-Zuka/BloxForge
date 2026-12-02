@@ -108,11 +108,13 @@ function writeBrief(project, w) {
 // F-MEM-01: shared memory. Every agent reads forge/memory.md first and adds decisions and conventions to it.
 // The master gets the same sentence from master-prompt.md (a second system prompt flag is not combined with the file flag).
 const MEMORY = 'Shared memory: before exploring the project, read forge/memory.md if it exists. When you make a decision or set a convention that others must follow, add one short line to forge/memory.md (create it if missing).';
-const memoryArgs = (role) => (role?.master ? [] : ['--append-system-prompt', MEMORY]);
+// F-EXT-04: when a graphify graph exists, agents read its report before walking the folders.
+const GRAPH = ' A graphify knowledge graph exists in graphify-out/: read graphify-out/GRAPH_REPORT.md before browsing folders.';
+const memoryArgs = (role, project) => (role?.master ? [] : ['--append-system-prompt', MEMORY + (fs.existsSync(path.join(project, 'graphify-out')) ? GRAPH : '')]);
 
 // Command line for one panel. Workers get a fresh conversation and normal permissions.
 function agentArgs(project, id, slot, role) {
-  const args = [...prepare(project, id, role), ...memoryArgs(role)];
+  const args = [...prepare(project, id, role), ...memoryArgs(role, project)];
   if (role?.worker) {
     const w = team.worker(role.worker);
     return [...args, '--session-id', crypto.randomUUID(), '--model', w.model, '--effort', w.effort,
