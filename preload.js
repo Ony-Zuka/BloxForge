@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('forge', {
   redoWorker: (name) => ipcRenderer.invoke('redo-worker', name),
   rename: (id, name) => ipcRenderer.invoke('rename-agent', id, name),
   openFolder: (project) => ipcRenderer.invoke('open-folder', project),
+  machine: () => ipcRenderer.invoke('machine'),
   tools: () => ipcRenderer.invoke('tools'),
   openObsidian: (project) => ipcRenderer.invoke('open-obsidian', project),
   openStudio: (project) => ipcRenderer.invoke('open-studio', project),

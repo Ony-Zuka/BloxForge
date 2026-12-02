@@ -242,6 +242,17 @@ const probe = (cmd) => new Promise((done) => {
 });
 ipcMain.handle('tools', async () => Promise.all(['rtk', 'graphify', 'ollama', 'headroom'].map(async (t) => [t, await probe(t)])));
 
+// F-LOC-01: graphics card, video memory, RAM and free disk. Read only. No NVIDIA card or no nvidia-smi: video memory is unknown.
+ipcMain.handle('machine', () => new Promise((done) => {
+  const gb = (bytes) => `${(bytes / 2 ** 30).toFixed(1)} GB`;
+  const base = [['RAM', gb(os.totalmem())]];
+  try { const d = fs.statfsSync(app.getPath('home')); base.push(['Free disk', gb(d.bavail * d.bsize)]); } catch { /* unknown */ }
+  execFile('nvidia-smi', ['--query-gpu=name,memory.total,memory.free', '--format=csv,noheader,nounits'], { timeout: 4000, windowsHide: true }, (err, out) => {
+    const [name, total, free] = err ? [] : String(out).trim().split(/\r?\n/)[0].split(",").map((x) => x.trim());
+    done([...(name ? [['Graphics card', name], ['Video memory', `${(total / 1024).toFixed(1)} GB`], ['Free video memory', `${(free / 1024).toFixed(1)} GB`]] : [['Graphics card', 'not detected']]), ...base]);
+  });
+}));
+
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
 ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));
 ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
@@ -375,6 +386,7 @@ function smoke(project) {
     await shot('minimum');
     await page(`showView('setup')`);
     await wait(2500);
+    console.log('machine:', await page(`document.querySelector('#page h2').nextElementSibling.textContent`));
     console.log('tools:', await page(`[...document.querySelectorAll('#page h2')].find((h) => h.textContent === 'Tools').nextElementSibling.textContent`));
     console.log('agents alive:', agents.size);
     await page(`$('fav-text').value = 'ping'; $('send-all').click()`); // last: Enter on the trust screen quits those agents

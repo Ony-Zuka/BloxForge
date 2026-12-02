@@ -312,10 +312,18 @@ function toolRows() {
   return box;
 }
 
+// F-LOC-01: the real machine, read when the page opens.
+function machineRows() {
+  const box = el('div');
+  box.append(rows(DEMO.machine));
+  forge.machine().then((list) => box.replaceChildren(rows(list)));
+  return box;
+}
+
 function setupPage() {
   const mode = (title, text) => card(title, text, button('Choose'));
   return [heading('Setup', 'First start: your machine, where your data lives, and which models to use. Nothing is checked or installed yet.', true),
-    el('h2', '', 'This machine'), rows(DEMO.machine),
+    el('h2', '', 'This machine'), machineRows(),
     el('h2', '', 'Your data'), el('p', 'note', 'Stored on this PC.'), button('Change folder'),
     el('h2', '', 'Mode'), grid(mode('Subscription', 'Your Claude account.'), mode('Free keys', 'Your own keys, off by default.'), mode('Local', 'Models on your graphics card.')),
     el('h2', '', 'Models'), rows([['Online: Opus, Sonnet, Haiku', 'through Claude Code'], ['Free providers', 'not connected'], ['Local models', 'none installed']]),
