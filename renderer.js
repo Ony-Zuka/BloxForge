@@ -144,23 +144,25 @@ async function addAgent(role) {
   name.oninput = () => { overview(); forge.rename(id, name.value); };
   // Role badge, built as text: the title and settings come from the master.
   if (role) {
-    name.before(el('span', role.master ? 'chip master' : 'chip', role.master ? 'lead' : `${role.role} · ${role.model} · ${role.effort}`));
+    name.before(el('span', role.master ? 'chip master' : 'chip', role.master ? 'lead' : role.role));
   }
-  // Model picker. Workers have none: their model is part of the plan you approved.
-  let model = role?.master ? localStorage.masterModel || 'sonnet' : '';
-  let picker = null;
-  if (!role?.worker) {
-    picker = el('select', 'model');
-    picker.title = 'Model of this agent. Changing it restarts the agent and keeps the conversation.';
-    for (const m of [...(role?.master ? [] : ['']), 'haiku', 'sonnet', 'opus']) {
-      const option = el('option', '', m || 'default');
-      option.value = m;
-      if (m) option.dataset.notr = '';
+  // Model and effort pickers. A worker starts with what the approved plan says.
+  const saved = (key, fallback) => (role?.master ? localStorage[key] || fallback : '');
+  const choice = { model: role?.worker ? role.model : saved('masterModel', 'sonnet'), effort: role?.worker ? role.effort : saved('masterEffort', 'high') };
+  const pickers = [['model', ['haiku', 'sonnet', 'opus'], 'Model of this agent. Changing it restarts the agent and keeps the conversation.'],
+    ['effort', ['low', 'medium', 'high'], 'Thinking effort. Changing it restarts the agent and keeps the conversation.']].map(([key, values, title]) => {
+    const picker = el('select', key);
+    picker.title = title;
+    for (const v of [...(role ? [] : ['']), ...values]) {
+      const option = el('option', '', v || (key === 'model' ? 'default model' : 'default effort'));
+      option.value = v;
+      if (v) option.dataset.notr = '';
       picker.append(option);
     }
-    picker.value = model;
-    name.after(picker);
-  }
+    picker.value = choice[key];
+    return picker;
+  });
+  name.after(...pickers);
   maximize(null); // a terminal cannot size itself while hidden
   $('grid').append(box);
   $('grid').hidden = false; // visible before the terminal is measured
@@ -208,31 +210,32 @@ async function addAgent(role) {
   const cwd = role?.project || project;
   const start = async () => {
     try {
-      await forge.start(id, cwd, slot, term.cols, term.rows, role, model);
+      await forge.start(id, cwd, slot, term.cols, term.rows, role, choice.model, choice.effort);
       setState(agent, 'ready');
     } catch (e) {
       term.writeln(`Launch failed: ${e.message}`);
       setState(agent, 'error');
     }
   };
-  if (picker) picker.onchange = async () => {
-    if (['working', 'waiting'].includes(box.dataset.state) && !confirm(localStorage.lang === 'en' ? 'This agent is busy. Restart it now with the new model?' : 'Cet agent travaille. Le relancer maintenant avec le nouveau modèle ?')) {
-      picker.value = model;
+  for (const picker of pickers) picker.onchange = async () => {
+    const key = picker.className;
+    if (['working', 'waiting'].includes(box.dataset.state) && !confirm(localStorage.lang === 'en' ? 'This agent is busy. Restart it now?' : 'Cet agent travaille. Le relancer maintenant ?')) {
+      picker.value = choice[key];
       return;
     }
-    model = picker.value;
-    if (role?.master) localStorage.masterModel = model;
-    picker.disabled = true;
+    choice[key] = picker.value;
+    if (role?.master) localStorage[key === 'model' ? 'masterModel' : 'masterEffort'] = picker.value;
+    // Closing is blocked too: a worker closed halfway through would never be reported as closed.
+    const locked = [...pickers, box.querySelector('.close')];
+    for (const c of locked) c.disabled = true;
     clearTimeout(agent.timer);
     await forge.stopWait(id);
     clearTimeout(agent.timer);
-    if (agents.has(id)) { // not closed in the meantime
-      agent.hooked = false;
-      term.reset();
-      if (role?.master) $('master').disabled = true;
-      await start();
-      picker.disabled = false;
-    }
+    agent.hooked = false;
+    term.reset();
+    if (role?.master) $('master').disabled = true;
+    await start();
+    for (const c of locked) c.disabled = false;
   };
   await start();
 }

@@ -123,20 +123,29 @@ const memoryArgs = (role, project) => (role?.master ? [] : ['--append-system-pro
 // The model chosen on a panel. It comes from the renderer and becomes an argument: known names only.
 const modelArgs = (model) => (['haiku', 'sonnet', 'opus'].includes(model) ? ['--model', model] : []);
 
-function agentArgs(project, id, slot, role, model) {
+const effortArgs = (effort) => (['low', 'medium', 'high'].includes(effort) ? ['--effort', effort] : []);
+// Panels being restarted for a model or effort change: id -> their conversation.
+const restarting = new Map();
+
+function agentArgs(project, id, slot, role, model, effort) {
   const args = [...prepare(project, id, role), ...memoryArgs(role, project)];
   if (role?.worker) {
     const w = team.worker(role.worker);
-    return [...args, '--session-id', crypto.randomUUID(), '--model', w.model, '--effort', w.effort,
+    // A restarted worker keeps its conversation; a new one gets its brief.
+    const old = restarting.get(id);
+    const resume = old && hasTranscript(old);
+    const prompt = !resume ? `Read ${writeBrief(project, w)} and do the task in it.` : w.status === 'running' ? 'Continue your task.' : null;
+    Object.assign(w, modelArgs(model).length && { model }, effortArgs(effort).length && { effort });
+    return [...args, ...(resume ? ['--resume', old] : ['--session-id', crypto.randomUUID()]), '--model', w.model, '--effort', w.effort,
       '--allowedTools', 'mcp__team__report_done,mcp__team__report_playtest,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task',
       // Read-only roles: no edit tools, and plan mode asks before anything else that changes state.
-      ...(w.readOnly ? ['--disallowedTools', 'Edit,Write,NotebookEdit', '--permission-mode', 'plan'] : []), '--', `Read ${writeBrief(project, w)} and do the task in it.`];
+      ...(w.readOnly ? ['--disallowedTools', 'Edit,Write,NotebookEdit', '--permission-mode', 'plan'] : []), ...(prompt ? ['--', prompt] : [])];
   }
   if (role?.master) {
-    return [...args, ...modelArgs(model), '--effort', 'high', ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),
+    return [...args, ...modelArgs(model), ...effortArgs(effort), ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),
       '--allowedTools', 'mcp__team__propose_workers,mcp__team__get_workers,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task'];
   }
-  return [...args, '--allowedTools', 'mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task', ...modelArgs(model), ...sessionArgs(project, slot)];
+  return [...args, '--allowedTools', 'mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task', ...modelArgs(model), ...effortArgs(effort), ...sessionArgs(project, slot)];
 }
 
 // The open game's plan and specification, sent again each time they change. Fixed paths, read only.
@@ -181,7 +190,7 @@ ipcMain.handle('trust-folder', async (_e, dir) => {
   return true;
 });
 
-ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model) => {
+ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model, effort) => {
   if (role?.master) {
     if (master) throw new Error('A master is already running');
     team.setMax(role.max);
@@ -189,7 +198,7 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model) => {
   let term;
   let args;
   try {
-    args = agentArgs(project, id, slot, role, model);
+    args = agentArgs(project, id, slot, role, model, effort);
     term = pty.spawn(CLAUDE, args, {
       cwd: project, cols, rows, name: 'xterm-256color',
       env: { ...process.env, BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_AGENT: String(id) },
@@ -198,6 +207,7 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model) => {
     if (role?.worker) team.exited(role.worker);
     throw e;
   }
+  restarting.delete(id);
   if (role?.master) master = { id, project };
   agents.set(id, term);
   team.register(id, role?.worker ? `${role.worker} ${role.title}` : role?.master ? 'Master' : `Agent ${id}`, role?.worker);
@@ -206,9 +216,12 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model) => {
   term.onExit(() => {
     agents.delete(id);
     sessions.delete(id);
-    team.release(id);
-    team.unregister(id);
-    if (role?.worker) team.exited(role.worker);
+    // A restart keeps the panel's files and the worker's place: only a real exit ends them.
+    if (!restarting.has(id)) {
+      team.release(id);
+      team.unregister(id);
+      if (role?.worker) team.exited(role.worker);
+    }
     if (master?.id === id) { master = null; settlePlan(false); send('plan', null); }
     send('exit', id);
   });
@@ -294,6 +307,7 @@ ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
 ipcMain.handle('stop-wait', (_e, id) => new Promise((resolve) => {
   const term = agents.get(id);
   if (!term) return resolve();
+  restarting.set(id, sessions.get(id));
   term.onExit(() => resolve()); // registered after the cleanup listener, so it runs after it
   term.kill();
 }));
@@ -372,9 +386,9 @@ function smoke(project) {
     await wait(1000);
     await shot('restored');
     // Model picker: changing it restarts the panel.
-    const pickers = "[...document.querySelectorAll('.agent select.model')].map((s) => s.value || 'default').join()";
+    const pickers = "[...document.querySelectorAll('.agent select')].map((s) => s.value || '-').join()";
     console.log('models:', await page(pickers));
-    await page(`{ for (const s of document.querySelectorAll('.agent select.model')) { s.value = 'haiku'; window.confirm = () => true; s.onchange(); } }`);
+    await page(`{ for (const s of document.querySelectorAll('.agent select.effort')) { s.value = 'medium'; window.confirm = () => true; s.onchange(); } }`);
     await wait(8000);
     console.log('models after:', await page(pickers), 'states:', await page("[...document.querySelectorAll('.agent')].map((a) => a.dataset.state).join()"), 'processes:', agents.size);
     await shot('model');
