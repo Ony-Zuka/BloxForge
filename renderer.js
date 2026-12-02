@@ -116,7 +116,7 @@ async function addAgent(role) {
   const id = nextId++;
   const box = document.createElement('section');
   box.className = 'agent';
-  box.innerHTML = '<div class="bar"><i class="dot"></i><input aria-label="Agent name"><span class="state"></span>'
+  box.innerHTML = `<div class="bar"><svg class="mascot" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="4" fill="var(--agent)"/><rect x="11" y="2" width="2" height="5" fill="var(--agent)"/><circle cx="12" cy="2.5" r="2" fill="var(--agent)"/><circle cx="9" cy="13" r="2" fill="#fff"/><circle cx="15" cy="13" r="2" fill="#fff"/><circle cx="9" cy="13" r="1" fill="#111"/><circle cx="15" cy="13" r="1" fill="#111"/></svg><i class="dot"></i><input aria-label="Agent name"><span class="state"></span>`
     + `<button class="icon zoom" title="Maximize or restore" aria-label="Maximize or restore">${ICONS.max}</button>`
     + `<button class="icon close" title="Close agent" aria-label="Close agent">${ICONS.close}</button></div><div class="term"></div>`;
   const usage = el('div', 'agent-usage'); // not "usage": #page takes the view name as its class
