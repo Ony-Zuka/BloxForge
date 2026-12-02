@@ -250,6 +250,10 @@ ipcMain.handle('machine', () => new Promise((done) => {
   try { const d = fs.statfsSync(app.getPath('home')); base.push(['Free disk', gb(d.bavail * d.bsize)]); } catch { /* unknown */ }
   execFile('nvidia-smi', ['--query-gpu=name,memory.total,memory.free', '--format=csv,noheader,nounits'], { timeout: 4000, windowsHide: true }, (err, out) => {
     const [name, total, free] = err ? [] : String(out).trim().split(/\r?\n/)[0].split(",").map((x) => x.trim());
+    // F-LOC-06/12: the model must fit in free video memory minus a margin (20% of the total by default). An estimate, not a promise.
+    const budget = name ? Number(free) / 1024 - 0.2 * (Number(total) / 1024) : 0;
+    const verdict = !name ? 'no local model: no graphics card detected' : budget < 1.5 ? 'no local model fits now (budget ' + budget.toFixed(1) + ' GB)' : 'models up to about ' + (budget * 0.85).toFixed(1) + ' GB fit (budget ' + budget.toFixed(1) + ' GB, estimate)';
+    base.push(['Local models', verdict]);
     done([...(name ? [['Graphics card', name], ['Video memory', `${(total / 1024).toFixed(1)} GB`], ['Free video memory', `${(free / 1024).toFixed(1)} GB`]] : [['Graphics card', 'not detected']]), ...base]);
   });
 }));
