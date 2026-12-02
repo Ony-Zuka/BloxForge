@@ -266,6 +266,8 @@ ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
 
 if (process.env.BLOXFORGE_SMOKE) app.setPath('userData', path.join(process.env.BLOXFORGE_SMOKE, 'userdata'));
 
+app.setName('BloxForge');
+app.setAppUserModelId('BloxForge'); // taskbar grouping and name
 app.whenReady().then(() => {
   listen(TEAM_PIPE, team);
   win = new BrowserWindow({
