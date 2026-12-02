@@ -210,6 +210,8 @@ async function addAgent(role) {
   const host = box.querySelector('.term');
   term.open(host);
   fit.fit();
+  // Left to xterm, Ctrl+V sends a control character. Declined here, the browser pastes.
+  term.attachCustomKeyEventHandler((e) => !(e.ctrlKey && !e.altKey && e.code === 'KeyV'));
   term.onData((d) => forge.input(id, d));
   term.onResize(({ cols, rows }) => forge.resize(id, cols, rows));
   new ResizeObserver(() => fit.fit()).observe(host);
