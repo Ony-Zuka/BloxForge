@@ -46,7 +46,7 @@ function openProject(dir) {
   $('path').title = dir;
   $('path').classList.add('set');
   $('add').disabled = false;
-  $('save-version').disabled = $('restore-version').disabled = false;
+  $('save-version').disabled = $('restore-version').disabled = $('open-folder').disabled = $('open-studio').disabled = false;
   $('master').disabled = [...agents.values()].some((a) => a.role?.master);
   // views.js loads after this file; on startup it asks for the plan itself.
   if (typeof showView === 'function') {
@@ -301,3 +301,19 @@ if (localStorage.project) {
   openProject(localStorage.project);
 }
 layout();
+
+// F-QOL-01: Ctrl+1..9 goes to that agent, Ctrl+0 shows the whole grid again.
+addEventListener('keydown', (e) => {
+  if (!e.ctrlKey || e.altKey || e.shiftKey || !/^[0-9]$/.test(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  showView('agents');
+  if (e.key === '0') return maximize(null);
+  const agent = [...agents.values()][Number(e.key) - 1];
+  if (!agent) return;
+  agent.term.focus();
+}, true);
+
+// F-QOL-07
+$('open-folder').onclick = async () => { $('top').textContent = await forge.openFolder(project); };
+$('open-studio').onclick = async () => { $('top').textContent = await forge.openStudio(project); };

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Notification, shell } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -209,6 +209,14 @@ ipcMain.handle('redo-worker', async (_e, name) => {
   });
   if (r.response !== 0) return 'Cancelled.';
   try { versions.restore(master.project, w.base); return 'Back to before the worker. Ask the master to redo the task.'; } catch (e) { return `Not restored: ${e.message.split(String.fromCharCode(10))[0]}`; }
+});
+
+// F-QOL-07: only the folder the user picked, and a place file found directly inside it.
+ipcMain.handle('open-folder', async (_e, project) => (fs.existsSync(project) ? (await shell.openPath(project)) || 'Opened.' : 'Folder not found.'));
+ipcMain.handle('open-studio', async (_e, project) => {
+  const place = fs.existsSync(project) && fs.readdirSync(project).find((f) => /\.rbxlx?$/i.test(f));
+  if (!place) return 'No .rbxl or .rbxlx file in the game folder.';
+  return (await shell.openPath(path.join(project, place))) || `Opening ${place}.`;
 });
 
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
