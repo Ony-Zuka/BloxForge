@@ -2,6 +2,8 @@
 
 Version 1.0, brouillon à valider, 2026-11-28.
 
+Mise à jour 2026-12-02 : le projet est annulé comme produit à vendre et devient un outil personnel. Les exigences de vente (sections 13.3, 14, protection, prix, licence) sont suspendues, pas supprimées.
+
 ## 1. Contexte et objectifs
 
 BloxForge est une application de bureau qui fait travailler plusieurs agents IA en parallèle sur un même jeu Roblox. Elle s'inspire du principe d'outils existants comme VibeStarter, sans en reprendre le code, les skills, le design ni la marque.
@@ -221,6 +223,27 @@ Contraintes :
 Mesure de la qualité : une série fixe de tâches de référence, jouée avant et après chaque réglage d'économie. Un réglage est gardé seulement si le taux de réussite ne baisse pas.
 
 Constat à traiter : les agents héritent des skills globaux de l'utilisateur et de son `CLAUDE.md` global, ce qui consomme du contexte. L'option `--disable-slash-commands` désactive tous les skills, y compris ceux de BloxForge, et ne convient donc pas.
+
+### Outils externes d'économie et de mémoire (demandé le 2026-12-02)
+
+Le projet devient personnel (usage de l'auteur seul, pas de vente pour l'instant). Les contraintes de licence commerciale sont donc suspendues pour ces outils, mais restent à revérifier si le projet est vendu un jour. Les outils sont installés sur la machine, jamais embarqués dans l'exe. BloxForge les détecte, affiche leur état et ne télécharge rien sans accord.
+
+| Outil | État sur la machine (2026-12-02) | Rôle dans BloxForge |
+|---|---|---|
+| rtk 1.2.1 | Installé, référencé dans `~/.claude/settings.json` | Filtre la sortie des commandes shell que lisent les agents. Les agents lancent `claude.exe` avec la configuration utilisateur, donc ils en profitent déjà (à confirmer par une mesure) |
+| headroom | Non installé | Compresse le contexte envoyé au modèle, par un proxy local (`headroom wrap claude`). Demande Python 3.11 ou plus, déjà présent (3.14) |
+| graphify | Installé (skill et commande `graphify`) | Graphe de connaissances du jeu (`graphify-out/graph.json`), interrogé par les agents au lieu de relire les fichiers (F-TOK-05) |
+| Obsidian | Non installé | Lecture et édition de `forge/plan.json` et `forge/spec.md` comme un vault, ouverture depuis un bouton |
+
+| ID | Pri. | Exigence | Critère d'acceptation |
+|---|---|---|---|
+| F-EXT-01 | P2 | Page de réglages « Outils » : présent ou absent, version, bouton d'installation avec accord | Rien n'est téléchargé sans clic de l'utilisateur |
+| F-EXT-02 | P2 | Mesurer l'effet de rtk par tâche de référence : tokens lus avant et après | Chiffres affichés comme estimations, rtk gardé seulement si la qualité ne baisse pas |
+| F-EXT-03 | P3 | headroom en option par agent : lancement via le proxy, désactivable | Un agent sans l'option se lance comme avant. À tester avec un abonnement Claude avant tout usage, car le passage par un proxy n'est pas vérifié |
+| F-EXT-04 | P2 | Construire ou mettre à jour le graphe graphify à l'ouverture d'un projet, et l'indiquer dans le brief des agents | Un agent lit le graphe avant de parcourir les dossiers |
+| F-EXT-05 | P3 | Bouton « Ouvrir dans Obsidian » sur le projet | Le vault s'ouvre sur le dossier `forge/` (format du lien à vérifier) |
+
+À vérifier avant de développer : commandes exactes de graphify (lire son dépôt), compatibilité de headroom avec un abonnement Claude Code, conflit éventuel entre rtk et headroom (les deux réduisent la sortie des outils).
 
 ### Délégation à des modèles gratuits (proposition à valider)
 
