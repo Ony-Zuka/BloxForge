@@ -1,6 +1,7 @@
 // Stdio proxy around the Roblox Studio MCP: only one tool call at a time across all agents.
 // The lock is a named pipe, so Windows frees it by itself if an agent dies.
-// ponytail: locks single calls only. A playtest spanning several calls needs an explicit reserve tool.
+// studio_reserve keeps the lock across several calls (a playtest) until studio_release or 5 minutes without a call.
+// The agent dying frees the pipe, so a reservation never outlives its process.
 const net = require('net');
 const path = require('path');
 const readline = require('readline');
@@ -29,6 +30,17 @@ const acquire = () => new Promise((resolve, reject) => {
   lock.listen(PIPE, () => resolve(lock));
 });
 
+const HOLD_MS = Number(process.env.BLOXFORGE_HOLD_MS) || 5 * 60 * 1000;
+const EXTRA = [
+  { name: 'studio_reserve', description: 'Keep Roblox Studio to yourself for a series of calls, such as a playtest. Other agents wait. Call studio_release when done.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'studio_release', description: 'Give Roblox Studio back to the other agents.', inputSchema: { type: 'object', properties: {} } },
+];
+let held = null;
+let holdTimer = null;
+const dropHeld = () => { clearTimeout(holdTimer); holdTimer = null; held?.close(); held = null; };
+const touchHeld = () => { clearTimeout(holdTimer); holdTimer = setTimeout(dropHeld, HOLD_MS); };
+const answer = (id, text) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text }] } })}\n`);
+const listing = new Set(); // ids of tools/list requests
 const pending = new Map(); // request id -> release
 let queue = Promise.resolve(); // one tool call at a time within this agent too
 
@@ -46,6 +58,19 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       return;
     }
     queue = queue.then(async () => {
+      if (msg.params?.name === 'studio_reserve') {
+        held ??= await acquire();
+        touchHeld();
+        return answer(msg.id, 'Studio is yours until studio_release or 5 minutes without a call.');
+      }
+      if (msg.params?.name === 'studio_release') {
+        dropHeld();
+        return answer(msg.id, 'Studio released.');
+      }
+      if (held) {
+        touchHeld();
+        return new Promise((done) => { pending.set(msg.id, done); forward(line); });
+      }
       const lock = await acquire();
       await new Promise((done) => {
         pending.set(msg.id, () => lock.close(done));
@@ -54,12 +79,18 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     });
     return;
   }
+  if (msg.method === 'tools/list') listing.add(msg.id);
   if (msg.method === 'notifications/cancelled') release(msg.params?.requestId);
   forward(line);
 }).on('close', () => server.stdin.end());
 
 readline.createInterface({ input: server.stdout }).on('line', (line) => {
-  process.stdout.write(line + '\n');
   const msg = parse(line);
+  if (listing.delete(msg.id) && Array.isArray(msg.result?.tools)) {
+    msg.result.tools.push(...EXTRA);
+    process.stdout.write(`${JSON.stringify(msg)}\n`);
+    return;
+  }
+  process.stdout.write(line + '\n');
   if (!msg.method && msg.id !== undefined) release(msg.id);
 });
