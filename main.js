@@ -115,7 +115,10 @@ const GRAPH = ' A graphify knowledge graph exists in graphify-out/: read graphif
 const memoryArgs = (role, project) => (role?.master ? [] : ['--append-system-prompt', MEMORY + (fs.existsSync(path.join(project, 'graphify-out')) ? GRAPH : '')]);
 
 // Command line for one panel. Workers get a fresh conversation and normal permissions.
-function agentArgs(project, id, slot, role) {
+// The model chosen on a panel. It comes from the renderer and becomes an argument: known names only.
+const modelArgs = (model) => (['haiku', 'sonnet', 'opus'].includes(model) ? ['--model', model] : []);
+
+function agentArgs(project, id, slot, role, model) {
   const args = [...prepare(project, id, role), ...memoryArgs(role, project)];
   if (role?.worker) {
     const w = team.worker(role.worker);
@@ -125,10 +128,10 @@ function agentArgs(project, id, slot, role) {
       ...(w.readOnly ? ['--disallowedTools', 'Edit,Write,NotebookEdit', '--permission-mode', 'plan'] : []), '--', `Read ${writeBrief(project, w)} and do the task in it.`];
   }
   if (role?.master) {
-    return [...args, ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),
+    return [...args, ...modelArgs(model), '--effort', 'high', ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),
       '--allowedTools', 'mcp__team__propose_workers,mcp__team__get_workers,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task'];
   }
-  return [...args, '--allowedTools', 'mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task', ...sessionArgs(project, slot)];
+  return [...args, '--allowedTools', 'mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task', ...modelArgs(model), ...sessionArgs(project, slot)];
 }
 
 // The open game's plan and specification, sent again each time they change. Fixed paths, read only.
@@ -173,7 +176,7 @@ ipcMain.handle('trust-folder', async (_e, dir) => {
   return true;
 });
 
-ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
+ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model) => {
   if (role?.master) {
     if (master) throw new Error('A master is already running');
     team.setMax(role.max);
@@ -181,7 +184,7 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
   let term;
   let args;
   try {
-    args = agentArgs(project, id, slot, role);
+    args = agentArgs(project, id, slot, role, model);
     term = pty.spawn(CLAUDE, args, {
       cwd: project, cols, rows, name: 'xterm-256color',
       env: { ...process.env, BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_AGENT: String(id) },
@@ -282,6 +285,13 @@ ipcMain.handle('machine', () => new Promise((done) => {
 ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
 ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));
 ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
+// Stops one panel and answers once it is gone, so it can be started again (model change).
+ipcMain.handle('stop-wait', (_e, id) => new Promise((resolve) => {
+  const term = agents.get(id);
+  if (!term) return resolve();
+  term.onExit(() => resolve()); // registered after the cleanup listener, so it runs after it
+  term.kill();
+}));
 
 if (process.env.BLOXFORGE_SMOKE) app.setPath('userData', path.join(process.env.BLOXFORGE_SMOKE, 'userdata'));
 
@@ -356,6 +366,13 @@ function smoke(project) {
     await page(`document.querySelector('.agent .zoom').click()`);
     await wait(1000);
     await shot('restored');
+    // Model picker: changing it restarts the panel.
+    const pickers = "[...document.querySelectorAll('.agent select.model')].map((s) => s.value || 'default').join()";
+    console.log('models:', await page(pickers));
+    await page(`{ for (const s of document.querySelectorAll('.agent select.model')) { s.value = 'haiku'; window.confirm = () => true; s.onchange(); } }`);
+    await wait(8000);
+    console.log('models after:', await page(pickers), 'states:', await page("[...document.querySelectorAll('.agent')].map((a) => a.dataset.state).join()"), 'processes:', agents.size);
+    await shot('model');
     // UI checks: save/start team, favorites, send to all, rename reaching the team directory.
     await page(`$('save-team').click()`);
     console.log('team saved:', await page(`localStorage['team:' + project]`), 'start enabled:', !(await page(`$('load-team').disabled`)));

@@ -134,6 +134,21 @@ async function addAgent(role) {
   if (role) {
     name.before(el('span', role.master ? 'chip master' : 'chip', role.master ? 'lead' : `${role.role} · ${role.model} · ${role.effort}`));
   }
+  // Model picker. Workers have none: their model is part of the plan you approved.
+  let model = role?.master ? localStorage.masterModel || 'sonnet' : '';
+  let picker = null;
+  if (!role?.worker) {
+    picker = el('select', 'model');
+    picker.title = 'Model of this agent. Changing it restarts the agent and keeps the conversation.';
+    for (const m of [...(role?.master ? [] : ['']), 'haiku', 'sonnet', 'opus']) {
+      const option = el('option', '', m || 'default');
+      option.value = m;
+      if (m) option.dataset.notr = '';
+      picker.append(option);
+    }
+    picker.value = model;
+    name.after(picker);
+  }
   maximize(null); // a terminal cannot size itself while hidden
   $('grid').append(box);
   $('grid').hidden = false; // visible before the terminal is measured
@@ -167,7 +182,7 @@ async function addAgent(role) {
     term.focus();
   };
   box.querySelector('.zoom').onclick = zoom;
-  box.querySelector('.bar').ondblclick = (e) => { if (!e.target.closest('input, button')) zoom(); };
+  box.querySelector('.bar').ondblclick = (e) => { if (!e.target.closest('input, button, select')) zoom(); };
   box.querySelector('.close').onclick = () => {
     clearTimeout(agent.timer);
     forge.stop(id);
@@ -178,13 +193,36 @@ async function addAgent(role) {
     layout();
   };
 
-  try {
-    await forge.start(id, role?.project || project, slot, term.cols, term.rows, role);
-    setState(agent, 'ready');
-  } catch (e) {
-    term.writeln(`Launch failed: ${e.message}`);
-    setState(agent, 'error');
-  }
+  const cwd = role?.project || project;
+  const start = async () => {
+    try {
+      await forge.start(id, cwd, slot, term.cols, term.rows, role, model);
+      setState(agent, 'ready');
+    } catch (e) {
+      term.writeln(`Launch failed: ${e.message}`);
+      setState(agent, 'error');
+    }
+  };
+  if (picker) picker.onchange = async () => {
+    if (['working', 'waiting'].includes(box.dataset.state) && !confirm(localStorage.lang === 'en' ? 'This agent is busy. Restart it now with the new model?' : 'Cet agent travaille. Le relancer maintenant avec le nouveau modèle ?')) {
+      picker.value = model;
+      return;
+    }
+    model = picker.value;
+    if (role?.master) localStorage.masterModel = model;
+    picker.disabled = true;
+    clearTimeout(agent.timer);
+    await forge.stopWait(id);
+    clearTimeout(agent.timer);
+    if (agents.has(id)) { // not closed in the meantime
+      agent.hooked = false;
+      term.reset();
+      if (role?.master) $('master').disabled = true;
+      await start();
+      picker.disabled = false;
+    }
+  };
+  await start();
 }
 
 // Brings the number of agents up to the requested count.
