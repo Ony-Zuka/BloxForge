@@ -36,7 +36,7 @@ function check(task) {
 }
 
 // approve(tasks, max) asks the user. launch(worker) opens its panel.
-function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
+function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, wait = 50000 }) {
   const workers = new Map();
   const waiting = new Set();
   let max = 0;
@@ -47,7 +47,11 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
   const inbox = new Map(); // agent id -> [text]
 
   const alive = () => [...workers.values()].filter((w) => w.alive).length;
-  const changed = () => { for (const done of waiting) done(); waiting.clear(); };
+  const changed = () => {
+    for (const done of waiting) done();
+    waiting.clear();
+    onWorkers([...workers.values()].map(({ name, title, role, model, status, alive }) => ({ name, title, role, model, status, alive })));
+  };
   const room = (count) => {
     if (alive() + count > max) {
       throw new Error(`Limit is ${max} open workers, ${alive()} already open. Propose fewer, or ask the user to close finished worker panels.`);
@@ -70,6 +74,7 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
       const worker = { ...task, name: `w${next++}`, status: 'running', summary: '', alive: true };
       workers.set(worker.name, worker);
       launch(worker);
+      changed();
       return `${worker.name} (${worker.title})`;
     });
     return `Approved. Launched: ${names.join(', ')}. Follow them with get_workers.`;

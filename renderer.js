@@ -213,6 +213,13 @@ forge.onTokens((id, t) => {
   chip.title = `Input ${t.input}, output ${t.output}, cache ${t.cache} (cache reads and writes counted apart)`;
 });
 
+let workerList = []; // from the app: the real state of the master's workers, for the Tasks page
+const approved = new Set(); // the user accepted these
+forge.onWorkers((list) => {
+  workerList = list;
+  if (typeof view !== 'undefined' && view === 'tasks') renderPage();
+});
+
 forge.onStatus((id, state) => {
   const agent = agents.get(id);
   if (!agent || agent.state.textContent === 'stopped') return;

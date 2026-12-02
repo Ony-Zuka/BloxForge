@@ -237,17 +237,20 @@ function usagePage() {
     el('h2', '', 'Per agent: duration, tool actions, estimated tokens'), rows(DEMO.agents, 'Checkpoint')];
 }
 
+// F-TASK-01: the columns follow the real state of the master's workers. A finished worker waits for you to approve it.
 function tasksPage() {
-  const columns = Object.entries(DEMO.tasks).map(([name, list]) => card(name, `${list.length} task(s)`, ...list.map(([title, model, agent]) => {
-    const task = el('div', 'task');
-    task.append(el('span', 'grow', title), el('span', 'chip', model));
-    if (agent) {
-      task.append(el('span', 'who', agent));
-      paint(task, agent);
-    }
-    return task;
-  })));
-  return [heading('Tasks', 'What the workers are doing, from to do to approved.', true), grid(...columns)];
+  const column = (w) => (approved.has(w.name) ? 'Approved' : w.status === 'running' ? 'In progress' : 'To review');
+  const columns = ['In progress', 'To review', 'Approved'].map((name) => {
+    const list = workerList.filter((w) => column(w) === name);
+    return card(name, `${list.length} task(s)`, ...list.map((w) => {
+      const task = el('div', 'task');
+      task.append(el('span', 'grow', w.title), el('span', 'chip', w.model), el('span', 'chip', w.status));
+      paint(task, `${w.name} ${w.title}`);
+      if (name === 'To review') task.append(button('Approve', () => { approved.add(w.name); renderPage(); }));
+      return task;
+    }));
+  });
+  return [heading('Tasks', workerList.length ? 'What the workers are doing, from running to approved.' : 'No workers yet. Ask the master for a plan.'), grid(...columns)];
 }
 
 function changesPage() {

@@ -82,6 +82,7 @@ const status = (id, state) => {
 
 const team = createTeam({
   status,
+  onWorkers: (list) => send('workers', list),
   approve: (tasks, max) => new Promise((resolve) => {
     answerPlan = resolve;
     send('plan', tasks, max);
