@@ -3,9 +3,9 @@ const assert = require('assert');
 const readline = require('readline');
 const path = require('path');
 const { spawn } = require('child_process');
-const { createTeam, listen } = require('./orchestra');
+const { createTeam, listen, check } = require('./orchestra');
 
-const task = { title: 'Shop', brief: 'Build the shop', model: 'sonnet', effort: 'medium', reason: 'bounded' };
+const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'sonnet', effort: 'medium', reason: 'bounded' };
 
 (async () => {
   const launched = [];
@@ -19,6 +19,9 @@ const task = { title: 'Shop', brief: 'Build the shop', model: 'sonnet', effort: 
   await assert.rejects(propose([task, task]), /Limit is 1/);
   await assert.rejects(propose([{ ...task, model: '--print' }]), /model/);
   await assert.rejects(propose([{ ...task, effort: 'huge' }]), /effort/);
+  await assert.rejects(propose([{ ...task, role: 'boss' }]), /role/);
+  await assert.rejects(propose([{ ...task, role: undefined }]), /role/);
+  assert.deepStrictEqual(check({ ...task, role: 'scout', model: undefined, effort: undefined }), { title: 'Shop', brief: 'Build the shop', reason: 'bounded', role: 'scout', readOnly: true, model: 'haiku', effort: 'low' });
   await assert.rejects(team.handle({ tool: 'propose_workers', args: { tasks: [task] }, worker: 'w1' }), /not allowed/);
   assert.strictEqual(launched.length, 0);
   console.log('OK: refusal, cap, bad model or effort, worker cannot propose');

@@ -129,7 +129,7 @@ async function addAgent(role) {
   name.oninput = overview;
   // Role badge, built as text: the title and settings come from the master.
   if (role) {
-    name.before(el('span', role.master ? 'chip master' : 'chip', role.master ? 'lead' : `${role.model} · ${role.effort}`));
+    name.before(el('span', role.master ? 'chip master' : 'chip', role.master ? 'lead' : `${role.role} · ${role.model} · ${role.effort}`));
   }
   maximize(null); // a terminal cannot size itself while hidden
   $('grid').append(box);
@@ -223,7 +223,7 @@ forge.onPlan((tasks, max) => {
   $('plan-tasks').replaceChildren(...tasks.map((t) => {
     const item = el('article');
     const head = el('header');
-    head.append(el('strong', '', t.title), el('span', 'chip', t.model), el('span', 'chip', `${t.effort} effort`));
+    head.append(el('strong', '', t.title), el('span', 'chip', t.role), el('span', 'chip', t.model), el('span', 'chip', `${t.effort} effort`));
     const brief = el('details');
     brief.open = true; // what gets approved is on screen
     brief.append(el('summary', '', 'Brief'), el('pre', '', t.brief));

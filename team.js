@@ -1,12 +1,12 @@
 // MCP server (stdio) for the master and its workers. It only forwards to the app, which decides.
 const net = require('net');
 const readline = require('readline');
-const { MODELS, EFFORTS } = require('./orchestra');
+const { MODELS, EFFORTS, ROLES } = require('./orchestra');
 
 const PIPE = process.env.BLOXFORGE_TEAM_PIPE;
 const WORKER = process.env.BLOXFORGE_WORKER || '';
 
-const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties) });
+const object = (properties, optional = []) => ({ type: 'object', properties, required: Object.keys(properties).filter((k) => !optional.includes(k)) });
 const string = { type: 'string' };
 
 const TOOLS = WORKER ? [{
@@ -19,10 +19,11 @@ const TOOLS = WORKER ? [{
   inputSchema: object({ tasks: { type: 'array', items: object({
     title: string,
     brief: { type: 'string', description: 'Complete instructions: the worker knows nothing of your conversation' },
-    model: { type: 'string', enum: MODELS },
-    effort: { type: 'string', enum: EFFORTS },
-    reason: { type: 'string', description: 'Why this model and effort' },
-  }) } }),
+    role: { type: 'string', enum: Object.keys(ROLES), description: 'Sets the default model and effort. scout and reviewer cannot write.' },
+    model: { type: 'string', enum: MODELS, description: 'Only to override the role default' },
+    effort: { type: 'string', enum: EFFORTS, description: 'Only to override the role default' },
+    reason: { type: 'string', description: 'Why this role, model and effort' },
+  }, ['model', 'effort']) } }),
 }, {
   name: 'get_workers',
   description: 'Status and reports of the workers. wait=true waits up to 50 s for a change.',

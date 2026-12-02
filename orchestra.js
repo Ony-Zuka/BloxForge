@@ -6,6 +6,16 @@ const readline = require('readline');
 const MODELS = ['haiku', 'sonnet', 'opus'];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
+// A role sets the default model and effort and whether the agent may write. The app enforces it, not the brief.
+const ROLES = {
+  scout: { model: 'haiku', effort: 'low', readOnly: true },
+  coder: { model: 'sonnet', effort: 'medium' },
+  builder: { model: 'sonnet', effort: 'medium' },
+  tester: { model: 'sonnet', effort: 'low' },
+  reviewer: { model: 'sonnet', effort: 'medium', readOnly: true },
+  artist: { model: 'sonnet', effort: 'medium' },
+};
+
 function check(task) {
   const text = (key, max) => {
     const value = task?.[key];
@@ -14,9 +24,13 @@ function check(task) {
     }
     return value.trim();
   };
-  if (!MODELS.includes(task?.model)) throw new Error(`"model" must be one of ${MODELS.join(', ')}`);
-  if (!EFFORTS.includes(task?.effort)) throw new Error(`"effort" must be one of ${EFFORTS.join(', ')}`);
-  return { title: text('title', 60), brief: text('brief', 6000), reason: text('reason', 200), model: task.model, effort: task.effort };
+  if (!Object.hasOwn(ROLES, task?.role)) throw new Error(`"role" must be one of ${Object.keys(ROLES).join(', ')}`);
+  const role = ROLES[task.role];
+  const model = task.model ?? role.model;
+  const effort = task.effort ?? role.effort;
+  if (!MODELS.includes(model)) throw new Error(`"model" must be one of ${MODELS.join(', ')}`);
+  if (!EFFORTS.includes(effort)) throw new Error(`"effort" must be one of ${EFFORTS.join(', ')}`);
+  return { title: text('title', 60), brief: text('brief', 6000), reason: text('reason', 200), role: task.role, readOnly: !!role.readOnly, model, effort };
 }
 
 // approve(tasks, max) asks the user. launch(worker) opens its panel.
@@ -66,7 +80,7 @@ function createTeam({ approve, launch, wait = 50000 }) {
     }
     if (!workers.size) return 'No workers yet.';
     return [...workers.values()]
-      .map((w) => `${w.name} | ${w.title} | ${w.model}/${w.effort} | ${w.status}${w.alive ? '' : ', closed'}${w.summary ? `\n${w.summary}` : ''}`)
+      .map((w) => `${w.name} | ${w.title} | ${w.role} ${w.model}/${w.effort} | ${w.status}${w.alive ? '' : ', closed'}${w.summary ? `\n${w.summary}` : ''}`)
       .join('\n');
   }
 
@@ -115,4 +129,4 @@ function listen(pipe, team) {
   }).listen(pipe);
 }
 
-module.exports = { createTeam, listen, MODELS, EFFORTS };
+module.exports = { createTeam, listen, MODELS, EFFORTS, ROLES, check };

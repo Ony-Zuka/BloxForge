@@ -69,7 +69,7 @@ const team = createTeam({
     answerPlan = resolve;
     send('plan', tasks, max);
   }),
-  launch: (w) => send('spawn', { worker: w.name, title: w.title, model: w.model, effort: w.effort, project: master.project }),
+  launch: (w) => send('spawn', { worker: w.name, title: w.title, model: w.model, effort: w.effort, role: w.role, project: master.project }),
 });
 const settlePlan = (ok) => { answerPlan?.(ok); answerPlan = null; };
 ipcMain.on('plan-answer', (_e, ok) => settlePlan(ok === true));
@@ -90,7 +90,9 @@ function agentArgs(project, id, slot, role) {
   if (role?.worker) {
     const w = team.worker(role.worker);
     return [...args, '--session-id', crypto.randomUUID(), '--model', w.model, '--effort', w.effort,
-      '--allowedTools', 'mcp__team__report_done', '--', `Read ${writeBrief(project, w)} and do the task in it.`];
+      '--allowedTools', 'mcp__team__report_done',
+      // Read-only roles: no edit tools, and plan mode asks before anything else that changes state.
+      ...(w.readOnly ? ['--disallowedTools', 'Edit,Write,NotebookEdit', '--permission-mode', 'plan'] : []), '--', `Read ${writeBrief(project, w)} and do the task in it.`];
   }
   if (role?.master) {
     return [...args, ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),
