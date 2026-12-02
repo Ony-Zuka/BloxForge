@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Notification } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -55,7 +55,9 @@ function prepare(project, id, role) {
   }
   fs.writeFileSync(config, JSON.stringify({ mcpServers }));
   const settings = path.join(app.getPath('userData'), 'settings.json');
-  fs.writeFileSync(settings, JSON.stringify({ permissions: { deny: DENY } }));
+  const hook = (state) => [{ hooks: [{ type: 'command', command: `node "${path.join(__dirname, 'hook.js')}" ${state}` }] }];
+  const hooks = { UserPromptSubmit: hook('working'), Notification: hook('waiting'), Stop: hook('idle') };
+  fs.writeFileSync(settings, JSON.stringify({ permissions: { deny: DENY }, hooks }));
   // Strict: only our MCP servers, so no unlocked Studio server or personal tool slips in.
   return ['--mcp-config', config, '--strict-mcp-config', '--settings', settings];
 }
@@ -64,7 +66,17 @@ const send = (channel, ...args) => {
   if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
 };
 
+// F-GRID-02/03: states come from Claude Code hooks. A Windows notification when an agent needs you or finishes.
+const status = (id, state) => {
+  send('status', id, state);
+  if (state === 'working' || !win || win.isFocused() || !Notification.isSupported()) return;
+  new Notification({
+    title: 'BloxForge', body: state === 'waiting' ? `Agent ${id} is waiting for you.` : `Agent ${id} finished.`,
+  }).on('click', () => win.show()).show();
+};
+
 const team = createTeam({
+  status,
   approve: (tasks, max) => new Promise((resolve) => {
     answerPlan = resolve;
     send('plan', tasks, max);
@@ -132,7 +144,8 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
   let term;
   try {
     term = pty.spawn(CLAUDE, agentArgs(project, id, slot, role), {
-      cwd: project, cols, rows, name: 'xterm-256color', env: process.env,
+      cwd: project, cols, rows, name: 'xterm-256color',
+      env: { ...process.env, BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_AGENT: String(id) },
     });
   } catch (e) {
     if (role?.worker) team.exited(role.worker);
@@ -167,6 +180,15 @@ app.whenReady().then(() => {
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });
   win.once('ready-to-show', () => win.show());
+  // F-QOL-05: closing kills every agent, so ask first when some are open.
+  win.on('close', (e) => {
+    if (!agents.size || process.env.BLOXFORGE_SMOKE) return;
+    const n = dialog.showMessageBoxSync(win, {
+      type: 'warning', buttons: ['Close', 'Cancel'], defaultId: 1, cancelId: 1,
+      message: `${agents.size} agent(s) still open.`, detail: 'Closing stops them. Conversations can be resumed at the next start.',
+    });
+    if (n !== 0) e.preventDefault();
+  });
   win.loadFile('index.html');
   if (process.env.BLOXFORGE_SMOKE) smoke(process.env.BLOXFORGE_SMOKE);
 });

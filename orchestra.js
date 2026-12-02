@@ -34,7 +34,7 @@ function check(task) {
 }
 
 // approve(tasks, max) asks the user. launch(worker) opens its panel.
-function createTeam({ approve, launch, wait = 50000 }) {
+function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
   const workers = new Map();
   const waiting = new Set();
   let max = 0;
@@ -105,6 +105,11 @@ function createTeam({ approve, launch, wait = 50000 }) {
     },
     // One request from team.js. A worker may only report, the master may only propose and read.
     async handle({ tool, args = {}, worker }) {
+      // From hook.js, run by Claude Code itself: only a known state of a numeric agent id is passed on.
+      if (tool === 'status' && !worker && Number.isInteger(args.agent) && ['working', 'waiting', 'idle'].includes(args.state)) {
+        status(args.agent, args.state);
+        return 'ok';
+      }
       if (worker && tool === 'report_done') return report(worker, args);
       if (!worker && tool === 'propose_workers') return propose(args);
       if (!worker && tool === 'get_workers') return list(args);

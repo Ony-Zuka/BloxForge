@@ -195,10 +195,19 @@ forge.onData((id, data) => {
   const agent = agents.get(id);
   if (!agent) return;
   agent.term.write(data);
-  // ponytail: "busy" = recent output. Use Claude Code hooks if this proves unreliable.
+  // Once a hook has reported, it decides the state. Until then, "busy" = recent output.
+  if (agent.hooked) return;
   setState(agent, 'working');
   clearTimeout(agent.timer);
   agent.timer = setTimeout(() => setState(agent, 'idle'), 1500);
+});
+
+forge.onStatus((id, state) => {
+  const agent = agents.get(id);
+  if (!agent || agent.state.textContent === 'stopped') return;
+  agent.hooked = true;
+  clearTimeout(agent.timer);
+  setState(agent, state);
 });
 
 forge.onExit((id) => {

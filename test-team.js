@@ -10,7 +10,8 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
 (async () => {
   const launched = [];
   let answer = false;
-  const team = createTeam({ approve: async () => answer, launch: (w) => launched.push(w) });
+  const states = [];
+  const team = createTeam({ approve: async () => answer, launch: (w) => launched.push(w), status: (id, state) => states.push([id, state]) });
   const propose = (tasks) => team.handle({ tool: 'propose_workers', args: { tasks } });
   team.setMax(1);
 
@@ -22,6 +23,9 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   await assert.rejects(propose([{ ...task, role: 'boss' }]), /role/);
   await assert.rejects(propose([{ ...task, role: undefined }]), /role/);
   assert.deepStrictEqual(check({ ...task, role: 'scout', model: undefined, effort: undefined }), { title: 'Shop', brief: 'Build the shop', reason: 'bounded', role: 'scout', readOnly: true, model: 'haiku', effort: 'low' });
+  await team.handle({ tool: 'status', args: { agent: 3, state: 'waiting' } });
+  await assert.rejects(team.handle({ tool: 'status', args: { agent: 3, state: 'x' } }), /not allowed/);
+  assert.deepStrictEqual(states, [[3, 'waiting']]);
   await assert.rejects(team.handle({ tool: 'propose_workers', args: { tasks: [task] }, worker: 'w1' }), /not allowed/);
   assert.strictEqual(launched.length, 0);
   console.log('OK: refusal, cap, bad model or effort, worker cannot propose');
