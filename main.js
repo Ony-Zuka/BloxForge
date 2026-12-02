@@ -418,6 +418,14 @@ function smoke(project) {
     await wait(2500);
     console.log('machine:', await page(`document.querySelector('#page h2').nextElementSibling.textContent`));
     console.log('tools:', await page(`[...document.querySelectorAll('#page h2')].find((h) => /^(Tools|Outils)$/.test(h.textContent)).nextElementSibling.textContent`));
+    // Games folder button: dialogs replaced so the click can run unattended.
+    ipcMain.removeHandler('pick'); ipcMain.handle('pick', () => project);
+    ipcMain.removeHandler('trust-folder'); ipcMain.handle('trust-folder', () => true);
+    await page(`showView('setup')`);
+    await wait(500);
+    await page(`[...document.querySelectorAll('#page button')].find((b) => /^(Choose folder|Choisir le dossier)$/.test(b.textContent)).click()`);
+    await wait(1000);
+    console.log('games folder:', await page(`localStorage.gamesRoot`), '| shown:', await page(`[...document.querySelectorAll('#page .note')].map((n) => n.textContent).join(' / ')`));
     console.log('lang:', await page(`document.documentElement.lang + ' ' + document.querySelector('#views button').textContent`));
     console.log('untranslated:', await page(`JSON.stringify(untranslated())`));
     console.log('agents alive:', agents.size);
