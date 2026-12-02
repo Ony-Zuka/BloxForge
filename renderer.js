@@ -129,7 +129,7 @@ async function addAgent(role) {
   box.append(usage);
   const name = box.querySelector('input');
   name.value = role?.master ? 'Master' : role?.worker ? `${role.worker} ${role.title}` : `Agent ${id}`;
-  name.oninput = overview;
+  name.oninput = () => { overview(); forge.rename(id, name.value); };
   // Role badge, built as text: the title and settings come from the master.
   if (role) {
     name.before(el('span', role.master ? 'chip master' : 'chip', role.master ? 'lead' : `${role.role} · ${role.model} · ${role.effort}`));

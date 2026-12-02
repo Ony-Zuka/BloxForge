@@ -134,6 +134,7 @@ function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, 
       return 'ok';
     },
     register(id, name, workerName) { directory.set(id, { name, task: '' }); if (workerName) workerOf.set(id, workerName); },
+    rename(id, name) { const d = directory.get(id); if (d) d.name = String(name).slice(0, 60); },
     unregister(id) { directory.delete(id); inbox.delete(id); touched.delete(id); workerOf.delete(id); },
     // Messages wait here until hook.js picks them up.
     takeInbox(id) { const m = inbox.get(id) || []; inbox.delete(id); return m; },

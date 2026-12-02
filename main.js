@@ -212,6 +212,7 @@ ipcMain.handle('redo-worker', async (_e, name) => {
 });
 
 // F-QOL-07: only the folder the user picked, and a place file found directly inside it.
+ipcMain.handle('rename-agent', (_e, id, name) => team.rename(id, name));
 ipcMain.handle('open-folder', async (_e, project) => (fs.existsSync(project) ? (await shell.openPath(project)) || 'Opened.' : 'Folder not found.'));
 ipcMain.handle('open-studio', async (_e, project) => {
   const place = fs.existsSync(project) && fs.readdirSync(project).find((f) => /\.rbxlx?$/i.test(f));

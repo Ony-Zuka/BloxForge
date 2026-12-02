@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('forge', {
   restoreVersion: (project) => ipcRenderer.invoke('restore-version', project),
   onWorkers: (f) => ipcRenderer.on('workers', (_e, list) => f(list)),
   redoWorker: (name) => ipcRenderer.invoke('redo-worker', name),
+  rename: (id, name) => ipcRenderer.invoke('rename-agent', id, name),
   openFolder: (project) => ipcRenderer.invoke('open-folder', project),
   openStudio: (project) => ipcRenderer.invoke('open-studio', project),
   onPlan: (f) => ipcRenderer.on('plan', (_e, tasks, max) => f(tasks, max)),
