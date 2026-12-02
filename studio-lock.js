@@ -87,6 +87,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
 readline.createInterface({ input: server.stdout }).on('line', (line) => {
   const msg = parse(line);
   if (listing.delete(msg.id) && Array.isArray(msg.result?.tools)) {
+    msg.result.tools = msg.result.tools.filter((t) => !BLOCKED.has(t.name));
     msg.result.tools.push(...EXTRA);
     process.stdout.write(`${JSON.stringify(msg)}\n`);
     return;
