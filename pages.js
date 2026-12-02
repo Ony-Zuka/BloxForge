@@ -246,7 +246,12 @@ function tasksPage() {
       const task = el('div', 'task');
       task.append(el('span', 'grow', w.title), el('span', 'chip', w.model), el('span', 'chip', w.status));
       paint(task, `${w.name} ${w.title}`);
-      if (name === 'To review') task.append(button('Approve', () => { approved.add(w.name); renderPage(); }));
+      if (name === 'To review') {
+        const reviewed = !w.sensitive || workerList.some((r) => r.role === 'reviewer' && r.status === 'done');
+        const approve = button(reviewed ? 'Approve' : 'Needs a reviewer', () => { approved.add(w.name); renderPage(); });
+        approve.disabled = !reviewed;
+        task.append(approve);
+      }
       return task;
     }));
   });

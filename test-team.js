@@ -64,8 +64,11 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   const worker = mcp(launched[0].name);
   const waited = master.tool('get_workers', { wait: true });
   await new Promise((done) => setTimeout(done, 300));
+  team.register(7, 'w1 Shop', launched[0].name);
+  await team.handle({ tool: 'claim', args: { agent: 7, file: 'Server/DataStoreService.lua' } });
   await worker.tool('report_done', { success: true, summary: 'shop built' });
-  assert((await waited).content[0].text.includes('done\nshop built'));
+  const report = (await waited).content[0].text;
+  assert(report.includes('done\nshop built') && report.includes('SENSITIVE'));
   await assert.rejects(propose([task]), /Limit is 1/); // still open: counts
   team.exited(launched[0].name);
   assert((await propose([task])).startsWith('Approved'));

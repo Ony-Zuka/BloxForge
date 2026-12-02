@@ -2,6 +2,8 @@
 // Nothing here writes into an agent's terminal, so the master can never answer a worker's permission prompt.
 const net = require('net');
 const path = require('path');
+// F-REV-01: a worker that touched one of these needs a finished reviewer before the user can approve it.
+const SENSITIVE = /datastore|remote|purchase|market|payment|product|gamepass|admin|auth|profile|save|data/i;
 const CLAIM_TTL = 10 * 60 * 1000;
 const readline = require('readline');
 
@@ -45,12 +47,14 @@ function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, 
   const claims = new Map();
   const directory = new Map(); // agent id -> { name, task }
   const inbox = new Map(); // agent id -> [text]
+  const touched = new Map(); // agent id -> files it wrote
+  const workerOf = new Map(); // agent id -> worker name
 
   const alive = () => [...workers.values()].filter((w) => w.alive).length;
   const changed = () => {
     for (const done of waiting) done();
     waiting.clear();
-    onWorkers([...workers.values()].map(({ name, title, role, model, status, alive }) => ({ name, title, role, model, status, alive })));
+    onWorkers([...workers.values()].map(({ name, title, role, model, status, alive, sensitive }) => ({ name, title, role, model, status, alive, sensitive: !!sensitive })));
   };
   const room = (count) => {
     if (alive() + count > max) {
@@ -99,6 +103,9 @@ function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, 
     if (!worker) throw new Error('Unknown worker');
     worker.status = args.success === true ? 'done' : 'failed';
     worker.summary = String(args.summary ?? '').slice(0, 3000);
+    const files = [...touched].filter(([id]) => workerOf.get(id) === name).flatMap(([, f]) => [...f]);
+    worker.sensitive = worker.role !== 'reviewer' && files.some((f) => SENSITIVE.test(f));
+    if (worker.sensitive) worker.summary += ' SENSITIVE CODE: the user cannot approve this until a reviewer worker has finished. Propose one.';
     changed();
     return 'Report delivered to the master.';
   }
@@ -114,10 +121,11 @@ function createTeam({ approve, launch, status = () => {}, onWorkers = () => {}, 
         throw new Error(`${file} is being edited by agent ${held.agent}. Work on another file or wait.`);
       }
       claims.set(key, { agent, time: now });
+      (touched.get(agent) ?? touched.set(agent, new Set()).get(agent)).add(file);
       return 'ok';
     },
-    register(id, name) { directory.set(id, { name, task: '' }); },
-    unregister(id) { directory.delete(id); inbox.delete(id); },
+    register(id, name, workerName) { directory.set(id, { name, task: '' }); if (workerName) workerOf.set(id, workerName); },
+    unregister(id) { directory.delete(id); inbox.delete(id); touched.delete(id); workerOf.delete(id); },
     // Messages wait here until hook.js picks them up.
     takeInbox(id) { const m = inbox.get(id) || []; inbox.delete(id); return m; },
     release(agent) { for (const [k, c] of claims) if (c.agent === agent) claims.delete(k); },

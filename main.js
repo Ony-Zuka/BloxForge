@@ -161,7 +161,7 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
   }
   if (role?.master) master = { id, project };
   agents.set(id, term);
-  team.register(id, role?.worker ? `${role.worker} ${role.title}` : role?.master ? 'Master' : `Agent ${id}`);
+  team.register(id, role?.worker ? `${role.worker} ${role.title}` : role?.master ? 'Master' : `Agent ${id}`, role?.worker);
   sessions.set(id, args[Math.max(args.indexOf('--resume'), args.indexOf('--session-id')) + 1]);
   term.onData((d) => send('data', id, d));
   term.onExit(() => {
