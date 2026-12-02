@@ -56,7 +56,8 @@ function prepare(project, id, role) {
   fs.writeFileSync(config, JSON.stringify({ mcpServers }));
   const settings = path.join(app.getPath('userData'), 'settings.json');
   const hook = (state) => [{ hooks: [{ type: 'command', command: `node "${path.join(__dirname, 'hook.js')}" ${state}` }] }];
-  const hooks = { UserPromptSubmit: hook('working'), Notification: hook('waiting'), Stop: hook('idle') };
+  const hooks = { UserPromptSubmit: hook('working'), Notification: hook('waiting'), Stop: hook('idle'),
+    PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: hook('claim')[0].hooks }] };
   fs.writeFileSync(settings, JSON.stringify({ permissions: { deny: DENY }, hooks }));
   // Strict: only our MCP servers, so no unlocked Studio server or personal tool slips in.
   return ['--mcp-config', config, '--strict-mcp-config', '--settings', settings];
@@ -156,6 +157,7 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role) => {
   term.onData((d) => send('data', id, d));
   term.onExit(() => {
     agents.delete(id);
+    team.release(id);
     if (role?.worker) team.exited(role.worker);
     if (master?.id === id) { master = null; settlePlan(false); send('plan', null); }
     send('exit', id);

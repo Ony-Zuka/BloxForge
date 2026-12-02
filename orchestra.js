@@ -1,6 +1,8 @@
 // The master agent's team, kept by the app. Approval and limits are enforced here, never left to the model.
 // Nothing here writes into an agent's terminal, so the master can never answer a worker's permission prompt.
 const net = require('net');
+const path = require('path');
+const CLAIM_TTL = 10 * 60 * 1000;
 const readline = require('readline');
 
 const MODELS = ['haiku', 'sonnet', 'opus'];
@@ -40,6 +42,7 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
   let max = 0;
   let next = 1;
   let asking = false;
+  const claims = new Map();
 
   const alive = () => [...workers.values()].filter((w) => w.alive).length;
   const changed = () => { for (const done of waiting) done(); waiting.clear(); };
@@ -96,6 +99,17 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
   return {
     setMax(value) { max = Math.min(Math.max(Math.trunc(value) || 1, 1), 15); },
     worker: (name) => workers.get(name),
+    // F-COORD-03/04/06: the first agent to write a file holds it; others are refused until it goes idle 10 minutes or exits.
+    claim(agent, file, now = Date.now()) {
+      const key = path.resolve(file).toLowerCase();
+      const held = claims.get(key);
+      if (held && held.agent !== agent && now - held.time < CLAIM_TTL) {
+        throw new Error(`${file} is being edited by agent ${held.agent}. Work on another file or wait.`);
+      }
+      claims.set(key, { agent, time: now });
+      return 'ok';
+    },
+    release(agent) { for (const [k, c] of claims) if (c.agent === agent) claims.delete(k); },
     exited(name) {
       const worker = workers.get(name);
       if (!worker) return;
@@ -110,6 +124,7 @@ function createTeam({ approve, launch, status = () => {}, wait = 50000 }) {
         status(args.agent, args.state);
         return 'ok';
       }
+      if (tool === 'claim' && !worker && Number.isInteger(args.agent) && typeof args.file === 'string') return this.claim(args.agent, args.file);
       if (worker && tool === 'report_done') return report(worker, args);
       if (!worker && tool === 'propose_workers') return propose(args);
       if (!worker && tool === 'get_workers') return list(args);

@@ -23,6 +23,12 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   await assert.rejects(propose([{ ...task, role: 'boss' }]), /role/);
   await assert.rejects(propose([{ ...task, role: undefined }]), /role/);
   assert.deepStrictEqual(check({ ...task, role: 'scout', model: undefined, effort: undefined }), { title: 'Shop', brief: 'Build the shop', reason: 'bounded', role: 'scout', readOnly: true, model: 'haiku', effort: 'low' });
+  const c = (agent, file) => team.handle({ tool: 'claim', args: { agent, file } });
+  await c(1, 'a/Shop.lua');
+  await c(1, 'a/Shop.lua');
+  await assert.rejects(c(2, 'a/shop.lua'), /agent 1/);
+  team.release(1);
+  await c(2, 'a/Shop.lua');
   await team.handle({ tool: 'status', args: { agent: 3, state: 'waiting' } });
   await assert.rejects(team.handle({ tool: 'status', args: { agent: 3, state: 'x' } }), /not allowed/);
   assert.deepStrictEqual(states, [[3, 'waiting']]);
