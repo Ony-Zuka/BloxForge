@@ -7,6 +7,7 @@
   "scripts": {
     "start": "electron .",
     "build": "node build.js",
+    "test:crash": "set ELECTRON_RUN_AS_NODE=1&& electron test-crash.js",
     "test": "node test-lock.js && node test-team.js && node test-skills.js && node test-plan.js && node test-stats.js && node test-tokens.js && node test-versions.js && node test-reserve.js"
   },
   "license": "UNLICENSED",
@@ -14,7 +15,7 @@
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "electron": "^45.5.0",
-    "node-pty": "^1.1.0"
+    "node-pty": "1.2.0-beta.19"
   },
   "private": true,
   "devDependencies": {
