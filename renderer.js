@@ -305,6 +305,8 @@ forge.onStatus((id, state) => {
   setState(agent, state);
 });
 
+forge.onClose((id) => agents.get(id)?.box.querySelector('.close').click());
+
 forge.onExit((id) => {
   const agent = agents.get(id);
   if (!agent) return;

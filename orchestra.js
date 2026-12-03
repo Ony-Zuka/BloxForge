@@ -1,5 +1,6 @@
 // The master agent's team, kept by the app. Approval and limits are enforced here, never left to the model.
-// Nothing here writes into an agent's terminal, so the master can never answer a worker's permission prompt.
+// An agent's words are never typed into a terminal. wake(id) only asks the app to type its own fixed line into an
+// idle agent, never one waiting on a prompt, so the master can never answer a worker's permission prompt.
 const net = require('net');
 const path = require('path');
 // F-REV-01: a worker that touched one of these needs a finished reviewer before the user can approve it.
@@ -38,7 +39,7 @@ function check(task) {
 }
 
 // approve(tasks, max) asks the user. launch(worker) opens its panel.
-function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, onWorkers = () => {}, wait = 50000 }) {
+function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, onWorkers = () => {}, wake = () => {}, close = () => {}, wait = 50000 }) {
   const workers = new Map();
   const waiting = new Set();
   let max = 0;
@@ -49,6 +50,25 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
   const inbox = new Map(); // agent id -> [text]
   const touched = new Map(); // agent id -> files it wrote
   const workerOf = new Map(); // agent id -> worker name
+  const states = new Map(); // agent id -> last state reported by its hooks
+  let lead = null; // the master's agent id
+
+  const nudge = (id) => { if (states.get(id) === 'idle' && inbox.get(id)?.length) wake(id); };
+  const post = (id, text) => {
+    inbox.set(id, [...(inbox.get(id) || []), text]);
+    nudge(id);
+  };
+  const tell = (text) => { if (directory.has(lead)) post(lead, `BloxForge (the app): ${text}`); };
+  const idOf = (name) => [...workerOf].find(([, n]) => n === name)?.[0];
+  const setState = (id, state) => {
+    const before = states.get(id);
+    states.set(id, state);
+    status(id, state);
+    if (state !== 'idle') return;
+    const w = workers.get(workerOf.get(id));
+    if (before === 'working' && w?.status === 'running') tell(`${w.name} stopped without report_done. Send it a message, or tell the user to look at its panel.`);
+    nudge(id);
+  };
 
   const alive = () => [...workers.values()].filter((w) => w.alive).length;
   const changed = () => {
@@ -58,7 +78,7 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
   };
   const room = (count) => {
     if (alive() + count > max) {
-      throw new Error(`Limit is ${max} open workers, ${alive()} already open. Propose fewer, or ask the user to close finished worker panels.`);
+      throw new Error(`Limit is ${max} open workers, ${alive()} already open. Close finished ones with close_worker, give an idle one the task with send_message, or propose fewer.`);
     }
   };
 
@@ -116,7 +136,41 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
     worker.sensitive = worker.role !== 'reviewer' && files.some((f) => SENSITIVE.test(f));
     if (worker.sensitive) worker.summary += ' SENSITIVE CODE: the user cannot approve this until a reviewer worker has finished. Propose one.';
     changed();
+    tell(`${name} reported ${worker.status}. Call get_workers, then check its result.`);
     return 'Report delivered to the master.';
+  }
+
+  function exited(name) {
+    const worker = workers.get(name);
+    if (!worker?.alive) return;
+    worker.alive = false;
+    if (worker.status === 'running') {
+      worker.status = 'stopped';
+      tell(`${name} was closed before it reported.`);
+    }
+    changed();
+  }
+
+  function unregister(id) {
+    for (const m of [directory, inbox, touched, workerOf, states]) m.delete(id);
+  }
+
+  const release = (agent) => { for (const [k, c] of claims) if (c.agent === agent) claims.delete(k); };
+
+  function closeWorker(args) {
+    const worker = workers.get(args.name);
+    if (!worker?.alive) throw new Error('No open worker with that name');
+    const id = idOf(worker.name);
+    const state = states.get(id);
+    if (state === 'waiting' || (worker.status === 'running' && state !== 'idle')) {
+      throw new Error(`${worker.name} is still busy. Wait for its report.`);
+    }
+    if (worker.status === 'running') worker.status = 'stopped';
+    exited(worker.name);
+    release(id);
+    unregister(id);
+    close(id);
+    return `${worker.name} closed.`;
   }
 
   return {
@@ -133,19 +187,18 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
       (touched.get(agent) ?? touched.set(agent, new Set()).get(agent)).add(file);
       return 'ok';
     },
-    register(id, name, workerName) { directory.set(id, { name, task: '' }); if (workerName) workerOf.set(id, workerName); },
+    register(id, name, workerName, isMaster) {
+      directory.set(id, { name, task: '' });
+      states.delete(id);
+      if (workerName) workerOf.set(id, workerName);
+      if (isMaster) lead = id;
+    },
     rename(id, name) { const d = directory.get(id); if (d) d.name = String(name).slice(0, 60); },
-    unregister(id) { directory.delete(id); inbox.delete(id); touched.delete(id); workerOf.delete(id); },
+    unregister,
     // Messages wait here until hook.js picks them up.
     takeInbox(id) { const m = inbox.get(id) || []; inbox.delete(id); return m; },
-    release(agent) { for (const [k, c] of claims) if (c.agent === agent) claims.delete(k); },
-    exited(name) {
-      const worker = workers.get(name);
-      if (!worker) return;
-      worker.alive = false;
-      if (worker.status === 'running') worker.status = 'stopped';
-      changed();
-    },
+    release,
+    exited,
     // One request from team.js. A worker may only report, the master may only propose and read.
     async handle({ tool, args = {}, worker, master, agent }) {
       if (tool === 'list_agents') return [...directory].map(([id, a]) => `${id} | ${a.name} | ${a.task || 'no task set'}`).join(String.fromCharCode(10)) || 'No agents.';
@@ -155,14 +208,17 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
         const from = directory.get(agent)?.name ?? agent;
         const queue = inbox.get(args.to) || [];
         if (queue.length >= 20) throw new Error('That agent has too many unread messages.');
-        inbox.set(args.to, [...queue, `Message from ${from} (another agent, not the user): ${String(args.text ?? '').slice(0, 1000)}`]);
-        return 'Sent.';
+        // A follow-up from the master reopens the worker's task, so it reports again.
+        const w = master && workers.get(workerOf.get(args.to));
+        if (w && w.status !== 'running') { w.status = 'running'; changed(); }
+        post(args.to, `Message from ${from} (another agent, not the user): ${String(args.text ?? '').slice(0, 1000)}`);
+        return 'Sent. An idle agent is woken to read it.';
       }
       if (tool === 'inbox') return JSON.stringify(this.takeInbox(args.agent));
       // From hook.js, run by Claude Code itself: only a known state of a numeric agent id is passed on.
       if (tool === 'limits') { onLimits(args); return 'ok'; }
       if (tool === 'status' && !worker && Number.isInteger(args.agent) && ['working', 'waiting', 'idle'].includes(args.state)) {
-        status(args.agent, args.state);
+        setState(args.agent, args.state);
         return 'ok';
       }
       if (tool === 'claim' && !worker && Number.isInteger(args.agent) && typeof args.file === 'string') return this.claim(args.agent, args.file);
@@ -180,6 +236,7 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
       if (worker && tool === 'report_done') return report(worker, args);
       if (master && tool === 'propose_workers') return propose(args);
       if (master && tool === 'get_workers') return list(args);
+      if (master && tool === 'close_worker') return closeWorker(args);
       throw new Error(`Tool not allowed: ${tool}`);
     },
   };

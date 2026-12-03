@@ -59,7 +59,8 @@ function prepare(project, id, role) {
   fs.writeFileSync(config, JSON.stringify({ mcpServers }));
   const settings = path.join(app.getPath('userData'), 'settings.json');
   const hook = (state) => [{ hooks: [{ type: 'command', command: `node "${path.join(__dirname, 'hook.js')}" ${state}` }] }];
-  const hooks = { UserPromptSubmit: [...hook('working'), ...hook('inbox')], Notification: hook('waiting'), Stop: hook('idle'),
+  const hooks = { UserPromptSubmit: [...hook('working'), ...hook('inbox')], Stop: hook('idle'),
+    Notification: [{ matcher: 'permission_prompt|elicitation_dialog', ...hook('waiting')[0] }, { matcher: 'idle_prompt', ...hook('idle')[0] }],
     PostToolUse: hook('inbox'),
     PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: hook('claim')[0].hooks }] };
   // Subscription limits only reach the status line command: ours reports them, then feeds the user's own.
@@ -76,8 +77,13 @@ const send = (channel, ...args) => {
 };
 
 // F-GRID-02/03: states come from Claude Code hooks. A Windows notification when an agent needs you or finishes.
+const shown = new Map();
 const status = (id, state) => {
   send('status', id, state);
+  if (state === 'working') typed.delete(id);
+  const same = shown.get(id) === state;
+  shown.set(id, state);
+  if (same) return;
   if (state === 'working' || !win || win.isFocused() || !Notification.isSupported()) return;
   new Notification({
     title: 'BloxForge', body: state === 'waiting' ? `L'agent ${id} t'attend.` : `L'agent ${id} a terminé.`,
@@ -86,8 +92,29 @@ const status = (id, state) => {
 
 const ICON = path.join(__dirname, 'assets', 'icon.png'); // drop the generated icon here (see docs/ICON_PROMPT.md)
 
+// Panels where the user typed since the last prompt: waking them would send their draft.
+const typed = new Set();
+const waking = new Set();
+const WAKE = 'Read your new BloxForge messages and act on them.';
+// Text and Enter go separately: in one write, Enter can be taken as part of a paste.
+function wake(id) {
+  const term = agents.get(id);
+  if (!term || typed.has(id) || waking.has(id)) return;
+  waking.add(id);
+  term.write(WAKE);
+  setTimeout(() => {
+    if (agents.get(id) === term && shown.get(id) === 'idle' && !typed.has(id)) term.write('\r');
+    setTimeout(() => waking.delete(id), 5000);
+  }, 200);
+}
+
 const team = createTeam({
   status,
+  wake,
+  close: (id) => {
+    agents.get(id)?.kill();
+    send('close', id);
+  },
   onLimits: (limits) => send('limits', limits),
   onWorkers: (list) => send('workers', list),
   approve: (tasks, max) => new Promise((resolve) => {
@@ -143,7 +170,7 @@ function agentArgs(project, id, slot, role, model, effort) {
   }
   if (role?.master) {
     return [...args, ...modelArgs(model), ...effortArgs(effort), ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),
-      '--allowedTools', 'mcp__team__propose_workers,mcp__team__get_workers,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task'];
+      '--allowedTools', 'mcp__team__propose_workers,mcp__team__get_workers,mcp__team__close_worker,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task'];
   }
   return [...args, '--allowedTools', 'mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task', ...modelArgs(model), ...effortArgs(effort), ...sessionArgs(project, slot)];
 }
@@ -210,7 +237,10 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model, effort)
   restarting.delete(id);
   if (role?.master) master = { id, project };
   agents.set(id, term);
-  team.register(id, role?.worker ? `${role.worker} ${role.title}` : role?.master ? 'Master' : `Agent ${id}`, role?.worker);
+  typed.delete(id);
+  shown.delete(id);
+  waking.delete(id);
+  team.register(id, role?.worker ? `${role.worker} ${role.title}` : role?.master ? 'Master' : `Agent ${id}`, role?.worker, !!role?.master);
   sessions.set(id, args[Math.max(args.indexOf('--resume'), args.indexOf('--session-id')) + 1]);
   term.onData((d) => send('data', id, d));
   term.onExit(() => {
@@ -319,7 +349,11 @@ ipcMain.handle('machine', () => new Promise((done) => {
   });
 }));
 
-ipcMain.on('input', (_e, id, d) => agents.get(id)?.write(d));
+ipcMain.on('input', (_e, id, d) => {
+  // Terminal reports and arrow keys start with Escape, a paste does too. Answering a prompt is not a draft.
+  if (shown.get(id) !== 'waiting' && (!d.startsWith('\x1b') || d.startsWith('\x1b[200~'))) typed.add(id);
+  agents.get(id)?.write(d);
+});
 ipcMain.on('resize', (_e, id, c, r) => agents.get(id)?.resize(c, r));
 ipcMain.on('stop', (_e, id) => agents.get(id)?.kill());
 // Stops one panel and answers once it is gone, so it can be started again (model change).

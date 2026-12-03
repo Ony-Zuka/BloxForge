@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('forge', {
   stopWait: (id) => ipcRenderer.invoke('stop-wait', id),
   stop: (id) => ipcRenderer.send('stop', id),
   onData: (f) => ipcRenderer.on('data', (_e, id, d) => f(id, d)),
+  onClose: (f) => ipcRenderer.on('close', (_e, id) => f(id)),
   onExit: (f) => ipcRenderer.on('exit', (_e, id) => f(id)),
   onStatus: (f) => ipcRenderer.on('status', (_e, id, state) => f(id, state)),
   onTokens: (f) => ipcRenderer.on('tokens', (_e, id, t) => f(id, t)),

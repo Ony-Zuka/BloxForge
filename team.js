@@ -14,7 +14,7 @@ const string = { type: 'string' };
 const PEER = [{
   name: 'list_agents', description: 'Open agents with their id, name and current task.', inputSchema: { type: 'object', properties: {} },
 }, {
-  name: 'send_message', description: 'Send a short message to another agent by id. It is shown to them at their next step.',
+  name: 'send_message', description: 'Send a short message to another agent by id. An idle agent is woken to read it, so this also gives follow-up work.',
   inputSchema: object({ to: { type: 'number' }, text: string }),
 }, {
   name: 'set_task', description: 'Say what you are working on now, in a few words, so others can see it.', inputSchema: object({ task: string }),
@@ -26,7 +26,7 @@ const OWN = WORKER ? [{
   inputSchema: object({ verdict: { type: 'string', enum: ['passed', 'failed', 'unknown'] }, evidence: string }),
 }, {
   name: 'report_done',
-  description: 'Tell the master your task is over. Call it once, at the end.',
+  description: 'Tell the master your task is over. Call it at the end of each task, follow-ups included.',
   inputSchema: object({ success: { type: 'boolean' }, summary: { type: 'string', description: 'What changed, what you verified, what is left' } }),
 }] : MASTER ? [{
   name: 'propose_workers',
@@ -43,6 +43,10 @@ const OWN = WORKER ? [{
   name: 'get_workers',
   description: 'Status and reports of the workers. wait=true waits up to 50 s for a change.',
   inputSchema: { type: 'object', properties: { wait: { type: 'boolean' } } },
+}, {
+  name: 'close_worker',
+  description: 'Close the panel of a worker you no longer need, by name (w1). Refused while it is busy.',
+  inputSchema: object({ name: string }),
 }] : [];
 const TOOLS = [...OWN, ...PEER];
 

@@ -58,7 +58,7 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
     return { call, tool: (name, args) => call('tools/call', { name, arguments: args }), end: () => p.stdin.end() };
   };
   const master = mcp('');
-  assert.deepStrictEqual((await master.call('tools/list')).tools.map((t) => t.name), ['propose_workers', 'get_workers', 'list_agents', 'send_message', 'set_task']);
+  assert.deepStrictEqual((await master.call('tools/list')).tools.map((t) => t.name), ['propose_workers', 'get_workers', 'close_worker', 'list_agents', 'send_message', 'set_task']);
   assert((await master.tool('propose_workers', { tasks: [task] })).content[0].text.startsWith('Approved'));
   assert.strictEqual(launched.length, 1);
   const worker = mcp(launched[0].name);
@@ -77,6 +77,33 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   await assert.rejects(propose([task]), /Limit is 1/); // still open: counts
   team.exited(launched[0].name);
   assert((await propose([task])).startsWith('Approved'));
+  const woken = [];
+  const closed = [];
+  const t3 = createTeam({ approve: async () => true, launch: () => {}, wake: (id) => woken.push(id), close: (id) => closed.push(id) });
+  t3.setMax(1);
+  const call = (tool, args, who) => t3.handle({ tool, args, ...who });
+  const state = (agent, s) => call('status', { agent, state: s });
+  const boss = { master: true, agent: 1 };
+  t3.register(1, 'Master', '', true);
+  await call('propose_workers', { tasks: [task] }, boss);
+  t3.register(2, 'w1 Shop', 'w1');
+  await state(1, 'idle');
+  await state(2, 'working');
+  await assert.rejects(call('close_worker', { name: 'w1' }, boss), /busy/);
+  await call('report_done', { success: true, summary: 'ok' }, { worker: 'w1' });
+  assert.deepStrictEqual(woken, [1]); // the idle master hears of the report
+  await call('send_message', { to: 2, text: 'again' }, boss);
+  await state(2, 'waiting');
+  assert.deepStrictEqual(woken, [1]); // never into a prompt
+  await state(2, 'idle');
+  assert.deepStrictEqual(woken, [1, 2]);
+  assert.strictEqual(t3.worker('w1').status, 'running');
+  await assert.rejects(call('close_worker', { name: 'w1' }, { worker: 'w1' }), /not allowed/);
+  assert((await call('close_worker', { name: 'w1' }, boss)).includes('closed'));
+  assert.deepStrictEqual(closed, [2]);
+  assert((await call('propose_workers', { tasks: [task] }, boss)).startsWith('Approved'));
+  console.log('OK: wake only when idle, follow-up, close');
+
   const t2 = createTeam({ approve: async () => true, launch: (w) => launched.push(w) });
   t2.setMax(5);
   const p2 = () => t2.handle({ tool: 'propose_workers', args: { tasks: [{ ...task, title: 'Retry' }] }, master: true });
