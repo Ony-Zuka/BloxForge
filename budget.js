@@ -15,13 +15,18 @@ function createBudget(file, now = () => new Date()) {
   return {
     setLimit(value) { limit = Math.min(Math.max(Number(value) || 0, 0), 100); },
     read(week) {
-      const used = week?.used_percentage;
-      if (!Number.isFinite(used) || !Number.isFinite(week.resets_at)) return;
+      const used = Number(week?.used_percentage ?? NaN);
+      const resets = Number(week?.resets_at ?? NaN);
+      if (!Number.isFinite(used) || !Number.isFinite(resets)) return;
       roll();
       // Sessions report their own last reply, so an older, lower value can arrive late: only rises count.
-      if (s.window === undefined) Object.assign(s, { window: week.resets_at, high: used });
-      else if (week.resets_at > s.window) { s.spent += used; Object.assign(s, { window: week.resets_at, high: used }); }
-      else if (week.resets_at === s.window && used > s.high) { s.spent += used - s.high; s.high = used; }
+      // Reset times within an hour are the same week.
+      if (s.window === undefined) Object.assign(s, { window: resets, high: used });
+      else if (resets > s.window + 3600) {
+        // A real reset starts low. Anything else only moves the baseline: better count too little than pause for nothing.
+        if (used < s.high) s.spent += used;
+        Object.assign(s, { window: resets, high: used });
+      } else if (resets >= s.window - 3600 && used > s.high) { s.spent += used - s.high; s.high = used; }
       else return;
       try { fs.writeFileSync(file, JSON.stringify(s)); } catch (e) { console.error('budget not saved:', e.message); }
     },

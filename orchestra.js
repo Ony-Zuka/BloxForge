@@ -52,6 +52,7 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
   const workerOf = new Map(); // agent id -> worker name
   const states = new Map(); // agent id -> last state reported by its hooks
   let lead = null; // the master's agent id
+  const STOP = "BloxForge (the app): the user's daily budget is exceeded. Finish only the edit in hand so nothing is left broken, then call report_done with success false and say what is left.";
   let budget = 'ok'; // 'soft': nothing new starts. 'hard': running workers are told to stop too.
 
   // Over budget, nobody is woken: a wake spends quota.
@@ -186,10 +187,12 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
     if (level === before) return;
     if (level === 'ok') {
       budget = level;
+      // A stop order nobody read is void now.
+      for (const [id, queue] of inbox) inbox.set(id, queue.filter((m) => m !== STOP));
       if (!directory.has(lead)) return;
       const text = 'BloxForge (the app): budget available again. Continue the plan in forge/plan.json.';
       inbox.set(lead, [...(inbox.get(lead) || []), text]);
-      if (wakeUp) for (const id of inbox.keys()) nudge(id);
+      if (wakeUp) nudge(lead);
       return;
     }
     if (before === 'ok') tell("The user's daily budget is reached. Start nothing new. Running workers may finish. Update forge/plan.json with what is done and next, then end your turn.");
@@ -198,7 +201,7 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
     // Queued only: a working agent reads it after its next tool call.
     for (const [id, name] of workerOf) {
       if (states.get(id) !== 'working' || workers.get(name)?.status !== 'running') continue;
-      inbox.set(id, [...(inbox.get(id) || []), "BloxForge (the app): the user's daily budget is exceeded. Finish only the edit in hand so nothing is left broken, then call report_done with success false and say what is left."]);
+      inbox.set(id, [...(inbox.get(id) || []), STOP]);
     }
   }
 

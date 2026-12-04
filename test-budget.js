@@ -8,7 +8,7 @@ const { createBudget } = require('./budget');
 const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bf-')), 'b.json');
 let clock = new Date(2026, 0, 1, 9);
 const make = () => { const b = createBudget(file, () => clock); b.setLimit(15); return b; };
-const at = (used, resets = 100) => ({ used_percentage: used, resets_at: resets });
+const at = (used, resets = 10000) => ({ used_percentage: used, resets_at: resets });
 let b = make();
 b.read(undefined);
 b.read(at(40));
@@ -24,7 +24,9 @@ clock = new Date(2026, 0, 2, 9);
 assert.deepStrictEqual(b.state(), { spent: 0, limit: 15, level: 'ok' });
 b.read(at(60));
 b.read(at(61));
-b.read(at(3, 200)); // weekly reset during the day
+b.read(at(61, 10001)); // a second apart is the same week
+assert.strictEqual(b.state().spent, 1);
+b.read(at('3', '900000')); // weekly reset during the day
 assert.strictEqual(b.state().spent, 4);
 b.setLimit(0);
 assert.strictEqual(b.state().level, 'ok');

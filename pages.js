@@ -232,7 +232,7 @@ function usagePage() {
 
 // F-TASK-01: the columns follow the real state of the master's workers. A finished worker waits for you to approve it.
 function tasksPage() {
-  const column = (w) => (approved.has(w.name) ? 'Approved' : w.status === 'running' ? 'In progress' : 'To review');
+  const column = (w) => (approved.has(w.name) ? 'Approved' : w.status === 'running' || w.status === 'paused' ? 'In progress' : 'To review');
   const columns = ['In progress', 'To review', 'Approved'].map((name) => {
     const list = workerList.filter((w) => column(w) === name);
     return card(name, `${list.length} task(s)`, ...list.map((w) => {

@@ -121,6 +121,16 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   t4.takeInbox(1);
   t4.setBudget('hard');
   assert(t4.takeInbox(2)[0].includes('report_done'));
+  await c4('propose_workers', { tasks: [task] }, boss).catch(() => {});
+  t4.setBudget('ok');
+  t4.setBudget('hard'); // queued again, never read
+  await c4('status', { agent: 2, state: 'idle' });
+  t4.setBudget('ok', true);
+  assert.deepStrictEqual(t4.takeInbox(2), []);
+  assert(!w4.includes(2));
+  t4.takeInbox(1);
+  t4.setBudget('hard');
+  w4.length = 1;
   await c4('report_done', { success: false, summary: 'half' }, { worker: 'w1' });
   assert.strictEqual(t4.worker('w1').status, 'paused');
   assert.deepStrictEqual(w4, [1]); // no wake while paused
