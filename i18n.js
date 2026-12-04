@@ -104,11 +104,11 @@ const FR = {
 
 // Strings with numbers or names.
 const FR_PATTERNS = [
-  [/^Remove account (d+)$/, (m) => `Supprimer le compte ${m[1]}`],
-  [/^Account (d+): not logged in$/, (m) => `Compte ${m[1]} : pas connecté`],
+  [/^Remove account (\d+)$/, (m) => `Supprimer le compte ${m[1]}`],
+  [/^Account (\d+): not logged in$/, (m) => `Compte ${m[1]} : pas connecté`],
   [/^Account (\d+)$/, (m) => `Compte ${m[1]}`],
   [/^Plan auto-accepted: (\d+) worker\(s\)\.$/, (m) => `Plan accepté automatiquement : ${m[1]} ouvrier(s).`],
-  [/^context (d+)%$/, (m) => `contexte ${m[1]} %`],
+  [/^context (\d+)%$/, (m) => `contexte ${m[1]} %`],
   [/^Launch failed: (.*)$/, (m) => `Échec du lancement : ${m[1]}`],
   [/^Master plan: (\d+) worker\(s\), limit (\d+)$/, (m) => `Plan du maître : ${m[1]} ouvrier(s), limite ${m[2]}`],
   [/^Sent to (\d+) of (\d+) agent\(s\)\.$/, (m) => `Envoyé à ${m[1]} agent(s) sur ${m[2]}.`],
