@@ -254,7 +254,31 @@ function tasksPage() {
       return task;
     }));
   });
-  return [heading('Tasks', workerList.length ? 'What the workers are doing, from running to approved.' : 'No workers yet. Ask the master for a plan.'), grid(...columns)];
+  return [heading('Tasks', workerList.length ? 'What the workers are doing, from running to approved.' : 'No workers yet. Ask the master for a plan.'), grid(...columns), el('h2', '', 'Auto-accepted plans'), planHistory()];
+}
+
+// Why something went wrong: what was asked, why that agent, and what it reported.
+function planHistory() {
+  if (!project) return el('p', 'note', 'Open your game folder first.');
+  return later(forge.planHistory(project), (plans) => (plans.length ? plans.map((p) => {
+    const box = el('article', 'card');
+    box.append(el('h3', '', new Date(p.time).toLocaleString()), ...p.workers.map((w) => {
+      const item = el('details');
+      const head = el('summary');
+      head.append(el('strong', '', `${w.name} ${w.title}`), ' ', el('span', 'chip', w.role), el('span', 'chip', `${w.model}/${w.effort}`), el('span', 'chip', w.status));
+      if (w.playtest) head.append(el('span', 'chip', `playtest ${w.playtest.verdict}`));
+      const text = (value) => {
+        const pre = el('pre', 'log', value);
+        pre.dataset.notr = '';
+        return pre;
+      };
+      item.append(head, el('p', 'note', 'Why this agent'), text(w.reason), el('p', 'note', 'Brief'), text(w.brief),
+        el('p', 'note', 'Reports'), ...(w.reports.length ? w.reports.map((r) => text(`[${r.status}] ${r.text}`)) : [el('p', 'note', 'No report.')]));
+      if (w.playtest?.evidence) item.append(el('p', 'note', 'Playtest evidence'), text(w.playtest.evidence));
+      return item;
+    }));
+    return box;
+  }) : [el('p', 'note', 'None yet.')]));
 }
 
 function changesPage() {

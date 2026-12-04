@@ -1,6 +1,9 @@
 // French by default. Dictionary keyed by the English text; pages are rebuilt often, so an observer re-applies it.
 // Untranslated strings stay English. window.untranslated() lists them (used to grow this table).
 const FR = {
+  'Auto-accept: on': 'Auto-accepter : oui', 'Auto-accept: off': 'Auto-accepter : non',
+  "Launch the master's plans without asking you. Each one is kept in the Tasks page.": 'Lance les plans du maître sans te demander. Chacun est gardé dans la page Tâches.',
+  'Auto-accepted plans': 'Plans acceptés automatiquement', 'Why this agent': 'Pourquoi cet agent', 'Reports': 'Rapports', 'No report.': 'Aucun rapport.', 'Playtest evidence': 'Preuve du test', 'None yet.': 'Aucun pour le moment.',
   // sidebar
   'Game': 'Jeu', 'No project': 'Aucun projet', 'Open game': 'Ouvrir un jeu', 'Home': 'Accueil', 'Agents': 'Agents',
   'Roadmap': 'Feuille de route', 'Specification': 'Cahier des charges', 'Map': 'Carte', 'Stats': 'Statistiques',
@@ -94,6 +97,7 @@ const FR = {
 
 // Strings with numbers or names.
 const FR_PATTERNS = [
+  [/^Plan auto-accepted: (\d+) worker\(s\)\.$/, (m) => `Plan accepté automatiquement : ${m[1]} ouvrier(s).`],
   [/^context (d+)%$/, (m) => `contexte ${m[1]} %`],
   [/^Launch failed: (.*)$/, (m) => `Échec du lancement : ${m[1]}`],
   [/^Master plan: (\d+) worker\(s\), limit (\d+)$/, (m) => `Plan du maître : ${m[1]} ouvrier(s), limite ${m[2]}`],

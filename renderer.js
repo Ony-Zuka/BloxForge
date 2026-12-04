@@ -318,6 +318,26 @@ forge.onExit((id) => {
 $('master').onclick = () => addAgent({ master: true, max: Number($('count').value) });
 forge.onSpawn((spec) => addAgent(spec));
 
+// Off until the user turns it on; remembered afterwards.
+function showAuto() {
+  const on = localStorage.autoPlan === '1';
+  $('auto-plan').textContent = on ? 'Auto-accept: on' : 'Auto-accept: off';
+  $('auto-plan').setAttribute('aria-pressed', String(on));
+  $('auto-plan').classList.toggle('primary', on);
+  forge.autoPlan(on);
+}
+$('auto-plan').onclick = () => {
+  const on = localStorage.autoPlan !== '1';
+  const question = localStorage.lang === 'en'
+    ? 'Launch the master\'s plans without asking you? Workers start on their own and use your quota. Their permission requests still wait for you.'
+    : 'Lancer les plans du maître sans te demander ? Les ouvriers démarrent seuls et consomment ton quota. Leurs demandes d\'autorisation t\'attendent toujours.';
+  if (on && !confirm(question)) return;
+  localStorage.autoPlan = on ? '1' : '';
+  showAuto();
+};
+showAuto();
+forge.onAutoApproved((count) => { $('top').textContent = `Plan auto-accepted: ${count} worker(s).`; });
+
 function answerPlan(ok) {
   $('plan').close();
   forge.answerPlan(ok);

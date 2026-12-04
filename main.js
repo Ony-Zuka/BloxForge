@@ -9,6 +9,7 @@ const { syncSkills } = require('./skills-sync');
 const { fetchStats } = require('./stats');
 const { sessionTokens } = require('./tokens');
 const versions = require('./versions');
+const { createHistory } = require('./plan-history');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
 const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
@@ -108,6 +109,13 @@ function wake(id) {
   }, 200);
 }
 
+// Auto-accept is the user's switch in the window: no agent can set it.
+let autoPlan = false;
+let history = null; // created once the userData folder is known
+const plans = () => (history ??= createHistory(path.join(app.getPath('userData'), 'plan-history.json')));
+ipcMain.on('auto-plan', (_e, on) => { autoPlan = on === true; });
+ipcMain.handle('plan-history', (_e, project) => plans().list(project));
+
 const team = createTeam({
   status,
   wake,
@@ -116,12 +124,21 @@ const team = createTeam({
     send('close', id);
   },
   onLimits: (limits) => send('limits', limits),
-  onWorkers: (list) => send('workers', list),
+  onWorkers: (list) => {
+    plans().update(list);
+    send('workers', list);
+  },
   approve: (tasks, max) => new Promise((resolve) => {
+    plans().begin(autoPlan ? master?.project : null);
+    if (autoPlan) {
+      send('auto-approved', tasks.length);
+      return resolve(true);
+    }
     answerPlan = resolve;
     send('plan', tasks, max);
   }),
   launch: (w) => {
+    plans().launched(w);
     try { w.base = versions.snapshot(master.project, `before ${w.name}`); } catch { /* not a git folder: no redo */ }
     send('spawn', { worker: w.name, title: w.title, model: w.model, effort: w.effort, role: w.role, project: master.project });
   },

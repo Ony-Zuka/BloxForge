@@ -92,6 +92,7 @@
     #plan-tasks header strong { margin-right: auto; font-size: 14px; }
     #plan-tasks p { margin: 0 0 6px; color: var(--muted); }
     summary { cursor: pointer; color: var(--muted); }
+    pre.log { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--term); padding: 8px; border-radius: 8px; font: 12px/1.5 'Cascadia Mono', Consolas, monospace; }
     #plan-tasks pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--term); padding: 10px; border-radius: 8px; font: 12px/1.5 'Cascadia Mono', Consolas, monospace; }
     #views { gap: 1px; }
     #views button { justify-content: flex-start; background: transparent; border-color: transparent; padding: 4px 8px; }
@@ -199,6 +200,7 @@
       </div>
       <button id="add" class="primary" disabled><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Launch</button>
       <button id="master" disabled title="One agent that leads the others. Its worker limit is the Agents number."><svg viewBox="0 0 24 24"><path d="M4 18h16M4 15l-1-9 5 4 4-6 4 6 5-4-1 9z"/></svg>Master</button>
+      <button id="auto-plan" aria-pressed="false" title="Launch the master's plans without asking you. Each one is kept in the Tasks page."></button>
       <button id="open-folder" disabled title="Open the game folder">Folder</button>
       <button id="open-obsidian" disabled title="Open the forge/ notes in Obsidian">Obsidian</button>
       <button id="open-studio" disabled title="Open the game's place file in Roblox Studio">Studio</button>

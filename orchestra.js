@@ -74,7 +74,7 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
   const changed = () => {
     for (const done of waiting) done();
     waiting.clear();
-    onWorkers([...workers.values()].map(({ name, title, role, model, status, alive, sensitive, playtest, base }) => ({ name, title, role, model, status, alive, sensitive: !!sensitive, playtest: playtest || null, canRedo: !!base })));
+    onWorkers([...workers.values()].map(({ name, title, role, model, status, summary, alive, sensitive, playtest, base }) => ({ name, title, role, model, status, summary, alive, sensitive: !!sensitive, playtest: playtest || null, canRedo: !!base })));
   };
   const room = (count) => {
     if (alive() + count > max) {
