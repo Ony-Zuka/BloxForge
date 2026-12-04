@@ -1,39 +1,58 @@
-// The user's daily share of the weekly subscription limit, in points of that limit.
-// Fed by what Claude Code reports to the status line, so it only moves while agents answer.
+// The user's pace on the weekly subscription limit: each day of their week unlocks one more share.
+// 15 per day: up to 15% used the first day, 30% the second... What a day leaves is kept for the next.
 const fs = require('fs');
 
-const MARGIN = 2; // points past the budget before running workers are told to stop
+const DAY = 86400000;
+
+// weekDay: 0 (Sunday) to 6, or null to follow the reset time Claude Code reports.
+function dayOfWeek(now, resets, weekDay, weekTime) {
+  let start;
+  if (weekDay === null) {
+    if (!resets) return 1;
+    start = new Date(resets * 1000 - 7 * DAY);
+    while (start > now) start.setDate(start.getDate() - 7);
+  } else {
+    const [h, m] = weekTime.split(':').map(Number);
+    start = new Date(now);
+    start.setHours(h || 0, m || 0, 0, 0);
+    start.setDate(start.getDate() - ((start.getDay() - weekDay + 7) % 7));
+    if (start > now) start.setDate(start.getDate() - 7);
+  }
+  // Calendar days, the first one included. Rounding absorbs the clock change.
+  return Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(start).setHours(0, 0, 0, 0)) / DAY) + 1;
+}
 
 function createBudget(file, now = () => new Date()) {
   let s = {};
   try { s = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first run */ }
-  let limit = 0;
-  const roll = () => {
-    const day = now().toDateString();
-    if (s.day !== day) s = { day, spent: 0 };
-  };
+  let daily = 0;
+  let extra = 0;
+  let weekDay = null;
+  let weekTime = '00:00';
   return {
-    setLimit(value) { limit = Math.min(Math.max(Number(value) || 0, 0), 100); },
+    // pause: running workers are told to stop once today's share reaches this, e.g. 16 for a daily 15.
+    set(o) {
+      daily = Math.min(Math.max(Number(o.daily) || 0, 0), 100);
+      extra = Math.max((Number(o.pause) || daily) - daily, 0);
+      weekDay = [0, 1, 2, 3, 4, 5, 6].includes(o.weekDay) ? o.weekDay : null;
+      weekTime = /^\d\d:\d\d$/.test(o.weekTime) ? o.weekTime : '00:00';
+    },
     read(week) {
       const used = Number(week?.used_percentage ?? NaN);
       const resets = Number(week?.resets_at ?? NaN);
       if (!Number.isFinite(used) || !Number.isFinite(resets)) return;
-      roll();
-      // Sessions report their own last reply, so an older, lower value can arrive late: only rises count.
-      // Reset times within an hour are the same week.
-      if (s.window === undefined) Object.assign(s, { window: resets, high: used });
-      else if (resets > s.window + 3600) {
-        // A real reset starts low. Anything else only moves the baseline: better count too little than pause for nothing.
-        if (used < s.high) s.spent += used;
-        Object.assign(s, { window: resets, high: used });
-      } else if (resets >= s.window - 3600 && used > s.high) { s.spent += used - s.high; s.high = used; }
-      else return;
+      // Reset times within an hour are the same week. There, sessions can send an older, lower value: only rises count.
+      if (s.resets !== undefined && resets < s.resets - 3600) return;
+      if (s.resets !== undefined && resets <= s.resets + 3600 && used <= s.used) return;
+      s = { used, resets };
       try { fs.writeFileSync(file, JSON.stringify(s)); } catch (e) { console.error('budget not saved:', e.message); }
     },
     state() {
-      roll();
-      const level = !limit || s.spent < limit ? 'ok' : s.spent < limit + MARGIN ? 'soft' : 'hard';
-      return { spent: Math.round(s.spent * 10) / 10, limit, level };
+      const time = now();
+      const used = s.resets * 1000 > time ? s.used : 0; // unknown or already reset
+      const limit = Math.min(daily * dayOfWeek(time, s.resets, weekDay, weekTime), 100);
+      const level = !daily || used < limit ? 'ok' : used < Math.min(limit + extra, 100) ? 'soft' : 'hard';
+      return { used: Math.round(used), limit: daily ? limit : 0, level };
     },
   };
 }

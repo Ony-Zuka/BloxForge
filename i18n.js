@@ -1,8 +1,10 @@
 // French by default. Dictionary keyed by the English text; pages are rebuilt often, so an observer re-applies it.
 // Untranslated strings stay English. window.untranslated() lists them (used to grow this table).
 const FR = {
-  'Daily budget': 'Budget par jour', 'today': "aujourd'hui", 'today, paused': "aujourd'hui, en pause",
-  'Percent of your weekly limit the team may use per day. 0 removes the limit. Counted from the first agent reply of the day.': "Pourcentage de la limite hebdomadaire que l'équipe peut utiliser par jour. 0 enlève la limite. Compté à partir de la première réponse d'un agent dans la journée.",
+  'Daily budget': 'Budget par jour', 'max today': "max aujourd'hui", 'max today, paused': "max aujourd'hui, en pause",
+  'Each day of your week unlocks that much more of the weekly limit: with 15, up to 45% on the third day. 0 removes the limit.': "Chaque jour de ta semaine débloque cette part en plus de la limite hebdomadaire : avec 15, jusqu'à 45 % le troisième jour. 0 enlève la limite.",
+  'Percent per day': 'Pourcentage par jour', 'Forced pause at': 'Pause forcée à', 'Week starts on': 'Ma semaine commence le', 'At': 'À',
+  'Automatic': 'Automatique', 'Sunday': 'Dimanche', 'Monday': 'Lundi', 'Tuesday': 'Mardi', 'Wednesday': 'Mercredi', 'Thursday': 'Jeudi', 'Friday': 'Vendredi', 'Saturday': 'Samedi',
   'paused': 'en pause',
   'Auto-accept: on': 'Auto-accepter : oui', 'Auto-accept: off': 'Auto-accepter : non',
   "Launch the master's plans without asking you. Each one is kept in the Tasks page.": 'Lance les plans du maître sans te demander. Chacun est gardé dans la page Tâches.',

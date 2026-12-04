@@ -347,22 +347,36 @@ async function pickGamesRoot() {
   showView('setup');
 }
 
-function budgetInput() {
-  const input = el('input');
-  Object.assign(input, { type: 'number', min: 0, max: 100, value: dailyBudget() });
-  input.setAttribute('aria-label', 'Daily budget');
-  input.onchange = () => {
-    localStorage.dailyBudget = String(Math.min(Math.max(Number(input.value) || 0, 0), 100));
-    input.value = localStorage.dailyBudget;
-    forge.dailyBudget(dailyBudget());
+function budgetInputs() {
+  const field = (label, key, input, value) => {
+    input.value = value;
+    input.setAttribute('aria-label', label);
+    input.onchange = () => {
+      localStorage[key] = input.value;
+      forge.dailyBudget(budgetSettings());
+    };
+    const line = el('label', 'note', label + ' ');
+    line.style.display = 'block';
+    line.append(input);
+    return line;
   };
-  return input;
+  const number = () => Object.assign(el('input'), { type: 'number', min: 0, max: 100 });
+  const days = el('select');
+  days.append(...['Automatic', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    .map((name, i) => Object.assign(el('option', '', name), { value: i ? String(i - 1) : '' })));
+  const now = budgetSettings();
+  return [
+    field('Percent per day', 'dailyBudget', number(), now.daily),
+    field('Forced pause at', 'pauseAt', number(), now.pause),
+    field('Week starts on', 'weekDay', days, localStorage.weekDay || ''),
+    field('At', 'weekTime', Object.assign(el('input'), { type: 'time' }), now.weekTime),
+  ];
 }
 
 function setupPage() {
   return [heading('Setup', 'Your machine, your games folder and your tools.'),
     el('h2', '', 'This machine'), machineRows(),
-    el('h2', '', 'Daily budget'), el('p', 'note', 'Percent of your weekly limit the team may use per day. 0 removes the limit. Counted from the first agent reply of the day.'), budgetInput(),
+    el('h2', '', 'Daily budget'), el('p', 'note', 'Each day of your week unlocks that much more of the weekly limit: with 15, up to 45% on the third day. 0 removes the limit.'), ...budgetInputs(),
     el('h2', '', 'Games folder'), el('p', 'note', gamesRoot()),
     button('Choose folder', pickGamesRoot),
     el('h2', '', 'Models'), rows([['Online: Opus, Sonnet, Haiku', 'through Claude Code']]),

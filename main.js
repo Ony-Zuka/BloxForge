@@ -125,7 +125,7 @@ function checkBudget() {
   team.setBudget(state.level, autoPlan);
   send('budget', state);
 }
-ipcMain.on('daily-budget', (_e, value) => { quota().setLimit(value); checkBudget(); });
+ipcMain.on('daily-budget', (_e, settings) => { quota().set(settings ?? {}); checkBudget(); });
 setInterval(() => { if (app.isReady()) checkBudget(); }, 60000); // midnight passes while nothing reports
 
 const team = createTeam({

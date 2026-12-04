@@ -85,10 +85,15 @@ forge.onLimits(({ limits: l, agent: id, context, duration }) => {
   if (typeof view !== 'undefined' && view === 'usage') renderPage();
 });
 
-// Share of the weekly limit allowed per day, in percent. 0: no limit.
+// Pace on the weekly limit, in percent per day (0: no limit), and when the user's week starts ('' : as Claude reports it).
 let today = null;
-const dailyBudget = () => Number(localStorage.dailyBudget ?? 15);
-forge.dailyBudget(dailyBudget());
+const budgetSettings = () => ({
+  daily: Number(localStorage.dailyBudget ?? 15),
+  pause: Number(localStorage.pauseAt ?? 16),
+  weekDay: localStorage.weekDay ? Number(localStorage.weekDay) : null,
+  weekTime: localStorage.weekTime || '00:00',
+});
+forge.dailyBudget(budgetSettings());
 forge.onBudget((state) => { today = state; overview(); });
 
 // Side list and top bar. Only what the app really knows.
@@ -128,7 +133,7 @@ function overview() {
     parts.push(part);
   }
   if (today?.limit) {
-    const part = count(`${today.spent}/${today.limit}%`, today.level === 'ok' ? 'today' : 'today, paused');
+    const part = count(`${today.used}/${today.limit}%`, today.level === 'ok' ? 'max today' : 'max today, paused');
     if (today.level !== 'ok') part.className = 'warn';
     parts.push(part);
   }

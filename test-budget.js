@@ -1,4 +1,4 @@
-// node test-budget.js : daily share of the weekly limit.
+// node test-budget.js : pace on the weekly limit.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -6,28 +6,27 @@ const path = require('path');
 const { createBudget } = require('./budget');
 
 const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bf-')), 'b.json');
-let clock = new Date(2026, 0, 1, 9);
-const make = () => { const b = createBudget(file, () => clock); b.setLimit(15); return b; };
-const at = (used, resets = 10000) => ({ used_percentage: used, resets_at: resets });
+// Week from Wednesday 14:00. 2026-12-02 is a Wednesday.
+let clock = new Date(2026, 11, 4, 13); // Friday
+const resets = new Date(2026, 11, 9, 14) / 1000;
+const make = (o) => { const b = createBudget(file, () => clock); b.set({ daily: 15, pause: 16, weekDay: 3, weekTime: '14:00', ...o }); return b; };
+const at = (used, r = resets) => ({ used_percentage: used, resets_at: r });
 let b = make();
 b.read(undefined);
-b.read(at(40));
-b.read(at(50));
-b.read(at(42)); // an idle session's old value
-assert.deepStrictEqual(b.state(), { spent: 10, limit: 15, level: 'ok' });
-b = make(); // restart, same day
-b.read(at(55));
+b.read(at(35));
+b.read(at(30)); // an idle session's old value
+b.read(at(20, resets - 7 * 86400));
+assert.deepStrictEqual(b.state(), { used: 35, limit: 45, level: 'ok' });
+b.read(at(45, resets + 1));
 assert.strictEqual(b.state().level, 'soft');
-b.read(at(57));
-assert.strictEqual(b.state().level, 'hard');
-clock = new Date(2026, 0, 2, 9);
-assert.deepStrictEqual(b.state(), { spent: 0, limit: 15, level: 'ok' });
-b.read(at(60));
-b.read(at(61));
-b.read(at(61, 10001)); // a second apart is the same week
-assert.strictEqual(b.state().spent, 1);
-b.read(at('3', '900000')); // weekly reset during the day
-assert.strictEqual(b.state().spent, 4);
-b.setLimit(0);
-assert.strictEqual(b.state().level, 'ok');
+b.read(at(46));
+assert.strictEqual(make().state().level, 'hard'); // kept over a restart
+clock = new Date(2026, 11, 5, 0, 1);
+assert.deepStrictEqual(b.state(), { used: 46, limit: 60, level: 'ok' });
+assert.strictEqual(make({ weekDay: null }).state().limit, 60); // the reported reset gives the same week
+clock = new Date(2026, 11, 9, 15); // the new week
+assert.deepStrictEqual(b.state(), { used: 0, limit: 15, level: 'ok' });
+b.read(at('3', String(resets + 7 * 86400)));
+assert.strictEqual(b.state().used, 3);
+assert.strictEqual(make({ daily: 0 }).state().level, 'ok');
 console.log('OK: daily budget');
