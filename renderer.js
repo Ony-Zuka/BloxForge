@@ -88,8 +88,8 @@ forge.onLimits(({ limits: l, agent: id, context, duration }) => {
 // Pace on the weekly limit, in percent per day (0: no limit), and when the user's week starts ('' : as Claude reports it).
 let today = null;
 const budgetSettings = () => ({
-  daily: Number(localStorage.dailyBudget ?? 15),
-  pause: Number(localStorage.pauseAt ?? 16),
+  daily: Number(localStorage.dailyBudget ?? 14),
+  pause: Number(localStorage.pauseAt ?? 15),
   weekDay: localStorage[weekKey('weekDay')] ? Number(localStorage[weekKey('weekDay')]) : null,
   weekTime: localStorage[weekKey('weekTime')] || '00:00',
 });

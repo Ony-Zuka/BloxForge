@@ -4,7 +4,7 @@ const FR = {
   'Claude account': 'Compte Claude', 'Main account': 'Compte principal', 'Add account': 'Ajouter un compte',
   'Switching restarts the open agents and keeps their conversations. Skills, plugins and settings follow your main account. A new account asks you to log in inside the first agent you launch.': "Changer de compte relance les agents ouverts en gardant leurs conversations. Compétences, plugins et réglages suivent ton compte principal. Un nouveau compte te demande de te connecter dans le premier agent lancé.",
   'Daily budget': 'Budget par jour', 'max today': "max aujourd'hui", 'max today, paused': "max aujourd'hui, en pause",
-  'Each day of your week unlocks that much more of the weekly limit: with 15, up to 45% on the third day. 0 removes the limit.': "Chaque jour de ta semaine débloque cette part en plus de la limite hebdomadaire : avec 15, jusqu'à 45 % le troisième jour. 0 enlève la limite.",
+  'Each day of your week unlocks that much more of the weekly limit: with 14, up to 42% on the third day. The seventh day unlocks all that is left. 0 removes the limit.': "Chaque jour de ta semaine débloque cette part en plus de la limite hebdomadaire : avec 14, jusqu'à 42 % le troisième jour. Le septième jour débloque tout ce qui reste. 0 enlève la limite.",
   'Percent per day': 'Pourcentage par jour', 'Forced pause at': 'Pause forcée à', 'Week starts on': 'Ma semaine commence le', 'At': 'À',
   'Automatic': 'Automatique', 'Sunday': 'Dimanche', 'Monday': 'Lundi', 'Tuesday': 'Mardi', 'Wednesday': 'Mercredi', 'Thursday': 'Jeudi', 'Friday': 'Vendredi', 'Saturday': 'Samedi',
   'paused': 'en pause',

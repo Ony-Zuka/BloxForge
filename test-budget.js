@@ -24,6 +24,10 @@ assert.strictEqual(make().state().level, 'hard'); // kept over a restart
 clock = new Date(2026, 11, 5, 0, 1);
 assert.deepStrictEqual(b.state(), { used: 46, limit: 60, level: 'ok' });
 assert.strictEqual(make({ weekDay: null }).state().limit, 60); // the reported reset gives the same week
+clock = new Date(2026, 11, 7, 12); // Monday, sixth day
+assert.strictEqual(make({ daily: 14 }).state().limit, 84);
+clock = new Date(2026, 11, 8, 12); // Tuesday, seventh: the rest
+assert.strictEqual(make({ daily: 14 }).state().limit, 100);
 clock = new Date(2026, 11, 9, 15); // the new week
 assert.deepStrictEqual(b.state(), { used: 0, limit: 15, level: 'ok' });
 b.read(at('3', String(resets + 7 * 86400)));

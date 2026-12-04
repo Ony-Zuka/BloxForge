@@ -50,7 +50,9 @@ function createBudget(file, now = () => new Date()) {
     state() {
       const time = now();
       const used = s.resets * 1000 > time ? s.used : 0; // unknown or already reset
-      const limit = Math.min(daily * dayOfWeek(time, s.resets, weekDay, weekTime), 100);
+      // The seventh day gets whatever is left: unused quota is lost at the reset.
+      const day = dayOfWeek(time, s.resets, weekDay, weekTime);
+      const limit = day >= 7 ? 100 : Math.min(daily * day, 100);
       const level = !daily || used < limit ? 'ok' : used < Math.min(limit + extra, 100) ? 'soft' : 'hard';
       return { used: Math.round(used), limit: daily ? limit : 0, level };
     },

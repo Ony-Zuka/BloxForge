@@ -398,7 +398,7 @@ function setupPage() {
   return [heading('Setup', 'Your machine, your games folder and your tools.'),
     el('h2', '', 'This machine'), machineRows(),
     el('h2', '', 'Claude account'), el('p', 'note', 'Switching restarts the open agents and keeps their conversations. Skills, plugins and settings follow your main account. A new account asks you to log in inside the first agent you launch.'), accountRows(),
-    el('h2', '', 'Daily budget'), el('p', 'note', 'Each day of your week unlocks that much more of the weekly limit: with 15, up to 45% on the third day. 0 removes the limit.'), ...budgetInputs(),
+    el('h2', '', 'Daily budget'), el('p', 'note', 'Each day of your week unlocks that much more of the weekly limit: with 14, up to 42% on the third day. The seventh day unlocks all that is left. 0 removes the limit.'), ...budgetInputs(),
     el('h2', '', 'Games folder'), el('p', 'note', gamesRoot()),
     button('Choose folder', pickGamesRoot),
     el('h2', '', 'Models'), rows([['Online: Opus, Sonnet, Haiku', 'through Claude Code']]),
