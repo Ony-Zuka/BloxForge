@@ -85,6 +85,12 @@ forge.onLimits(({ limits: l, agent: id, context, duration }) => {
   if (typeof view !== 'undefined' && view === 'usage') renderPage();
 });
 
+// Share of the weekly limit allowed per day, in percent. 0: no limit.
+let today = null;
+const dailyBudget = () => Number(localStorage.dailyBudget ?? 15);
+forge.dailyBudget(dailyBudget());
+forge.onBudget((state) => { today = state; overview(); });
+
 // Side list and top bar. Only what the app really knows.
 function overview() {
   const all = [...agents.values()];
@@ -119,6 +125,11 @@ function overview() {
     const part = count(`${Math.round(l.used_percentage)}%`, label);
     part.title = new Date(l.resets_at * 1000).toLocaleString();
     if (l.used_percentage >= 80) part.className = 'warn';
+    parts.push(part);
+  }
+  if (today?.limit) {
+    const part = count(`${today.spent}/${today.limit}%`, today.level === 'ok' ? 'today' : 'today, paused');
+    if (today.level !== 'ok') part.className = 'warn';
     parts.push(part);
   }
   $('top').replaceChildren(...parts);

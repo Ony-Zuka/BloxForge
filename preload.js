@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('forge', {
   openObsidian: (project) => ipcRenderer.invoke('open-obsidian', project),
   openStudio: (project) => ipcRenderer.invoke('open-studio', project),
   onPlan: (f) => ipcRenderer.on('plan', (_e, tasks, max) => f(tasks, max)),
+  dailyBudget: (value) => ipcRenderer.send('daily-budget', value),
+  onBudget: (f) => ipcRenderer.on('budget', (_e, state) => f(state)),
   autoPlan: (on) => ipcRenderer.send('auto-plan', on),
   planHistory: (project) => ipcRenderer.invoke('plan-history', project),
   onAutoApproved: (f) => ipcRenderer.on('auto-approved', (_e, count) => f(count)),

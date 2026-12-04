@@ -104,6 +104,30 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   assert((await call('propose_workers', { tasks: [task] }, boss)).startsWith('Approved'));
   console.log('OK: wake only when idle, follow-up, close');
 
+  const w4 = [];
+  const t4 = createTeam({ approve: async () => true, launch: () => {}, wake: (id) => w4.push(id) });
+  t4.setMax(3);
+  const c4 = (tool, args, who) => t4.handle({ tool, args, ...who });
+  t4.register(1, 'Master', '', true);
+  await c4('propose_workers', { tasks: [task] }, boss);
+  t4.register(2, 'w1 Shop', 'w1');
+  await c4('status', { agent: 1, state: 'idle' });
+  await c4('status', { agent: 2, state: 'working' });
+  t4.setBudget('soft');
+  assert.deepStrictEqual(w4, [1]); // the master is told once
+  await assert.rejects(c4('propose_workers', { tasks: [task] }, boss), /budget/);
+  await assert.rejects(c4('send_message', { to: 2, text: 'more' }, boss), /budget/);
+  assert.deepStrictEqual(t4.takeInbox(2), []); // soft: the worker finishes
+  t4.takeInbox(1);
+  t4.setBudget('hard');
+  assert(t4.takeInbox(2)[0].includes('report_done'));
+  await c4('report_done', { success: false, summary: 'half' }, { worker: 'w1' });
+  assert.strictEqual(t4.worker('w1').status, 'paused');
+  assert.deepStrictEqual(w4, [1]); // no wake while paused
+  t4.setBudget('ok', true);
+  assert.deepStrictEqual(w4, [1, 1]);
+  console.log('OK: daily budget pauses and resumes the team');
+
   const t2 = createTeam({ approve: async () => true, launch: (w) => launched.push(w) });
   t2.setMax(5);
   const p2 = () => t2.handle({ tool: 'propose_workers', args: { tasks: [{ ...task, title: 'Retry' }] }, master: true });

@@ -10,6 +10,7 @@ const { fetchStats } = require('./stats');
 const { sessionTokens } = require('./tokens');
 const versions = require('./versions');
 const { createHistory } = require('./plan-history');
+const { createBudget } = require('./budget');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
 const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
@@ -116,6 +117,17 @@ const plans = () => (history ??= createHistory(path.join(app.getPath('userData')
 ipcMain.on('auto-plan', (_e, on) => { autoPlan = on === true; });
 ipcMain.handle('plan-history', (_e, project) => plans().list(project));
 
+// The daily budget is the user's setting too.
+let budget = null;
+const quota = () => (budget ??= createBudget(path.join(app.getPath('userData'), 'budget.json')));
+function checkBudget() {
+  const state = quota().state();
+  team.setBudget(state.level, autoPlan);
+  send('budget', state);
+}
+ipcMain.on('daily-budget', (_e, value) => { quota().setLimit(value); checkBudget(); });
+setInterval(() => { if (app.isReady()) checkBudget(); }, 60000); // midnight passes while nothing reports
+
 const team = createTeam({
   status,
   wake,
@@ -123,7 +135,11 @@ const team = createTeam({
     agents.get(id)?.kill();
     send('close', id);
   },
-  onLimits: (limits) => send('limits', limits),
+  onLimits: (limits) => {
+    send('limits', limits);
+    quota().read(limits.limits?.seven_day);
+    checkBudget();
+  },
   onWorkers: (list) => {
     plans().update(list);
     send('workers', list);

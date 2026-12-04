@@ -347,9 +347,22 @@ async function pickGamesRoot() {
   showView('setup');
 }
 
+function budgetInput() {
+  const input = el('input');
+  Object.assign(input, { type: 'number', min: 0, max: 100, value: dailyBudget() });
+  input.setAttribute('aria-label', 'Daily budget');
+  input.onchange = () => {
+    localStorage.dailyBudget = String(Math.min(Math.max(Number(input.value) || 0, 0), 100));
+    input.value = localStorage.dailyBudget;
+    forge.dailyBudget(dailyBudget());
+  };
+  return input;
+}
+
 function setupPage() {
   return [heading('Setup', 'Your machine, your games folder and your tools.'),
     el('h2', '', 'This machine'), machineRows(),
+    el('h2', '', 'Daily budget'), el('p', 'note', 'Percent of your weekly limit the team may use per day. 0 removes the limit. Counted from the first agent reply of the day.'), budgetInput(),
     el('h2', '', 'Games folder'), el('p', 'note', gamesRoot()),
     button('Choose folder', pickGamesRoot),
     el('h2', '', 'Models'), rows([['Online: Opus, Sonnet, Haiku', 'through Claude Code']]),

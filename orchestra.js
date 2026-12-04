@@ -52,8 +52,10 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
   const workerOf = new Map(); // agent id -> worker name
   const states = new Map(); // agent id -> last state reported by its hooks
   let lead = null; // the master's agent id
+  let budget = 'ok'; // 'soft': nothing new starts. 'hard': running workers are told to stop too.
 
-  const nudge = (id) => { if (states.get(id) === 'idle' && inbox.get(id)?.length) wake(id); };
+  // Over budget, nobody is woken: a wake spends quota.
+  const nudge = (id) => { if (budget === 'ok' && states.get(id) === 'idle' && inbox.get(id)?.length) wake(id); };
   const post = (id, text) => {
     inbox.set(id, [...(inbox.get(id) || []), text]);
     nudge(id);
@@ -76,7 +78,11 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
     waiting.clear();
     onWorkers([...workers.values()].map(({ name, title, role, model, status, summary, alive, sensitive, playtest, base }) => ({ name, title, role, model, status, summary, alive, sensitive: !!sensitive, playtest: playtest || null, canRedo: !!base })));
   };
+  const spentOut = () => {
+    if (budget !== 'ok') throw new Error("The user's daily budget is reached. Start nothing new. Write in forge/plan.json what is done and what is next, then end your turn.");
+  };
   const room = (count) => {
+    spentOut();
     if (alive() + count > max) {
       throw new Error(`Limit is ${max} open workers, ${alive()} already open. Close finished ones with close_worker, give an idle one the task with send_message, or propose fewer.`);
     }
@@ -130,7 +136,8 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
   function report(name, args) {
     const worker = workers.get(name);
     if (!worker) throw new Error('Unknown worker');
-    worker.status = args.success === true ? 'done' : 'failed';
+    // Stopped by the budget is not a failure: it must not push the next attempt to a bigger model.
+    worker.status = args.success === true ? 'done' : budget === 'hard' ? 'paused' : 'failed';
     worker.summary = String(args.summary ?? '').slice(0, 3000);
     const files = [...touched].filter(([id]) => workerOf.get(id) === name).flatMap(([, f]) => [...f]);
     worker.sensitive = worker.role !== 'reviewer' && files.some((f) => SENSITIVE.test(f));
@@ -173,7 +180,30 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
     return `${worker.name} closed.`;
   }
 
+  // wakeUp: on the way back to 'ok', also restart the idle master (auto-accept).
+  function setBudget(level, wakeUp) {
+    const before = budget;
+    if (level === before) return;
+    if (level === 'ok') {
+      budget = level;
+      if (!directory.has(lead)) return;
+      const text = 'BloxForge (the app): budget available again. Continue the plan in forge/plan.json.';
+      inbox.set(lead, [...(inbox.get(lead) || []), text]);
+      if (wakeUp) for (const id of inbox.keys()) nudge(id);
+      return;
+    }
+    if (before === 'ok') tell("The user's daily budget is reached. Start nothing new. Running workers may finish. Update forge/plan.json with what is done and next, then end your turn.");
+    budget = level;
+    if (level !== 'hard') return;
+    // Queued only: a working agent reads it after its next tool call.
+    for (const [id, name] of workerOf) {
+      if (states.get(id) !== 'working' || workers.get(name)?.status !== 'running') continue;
+      inbox.set(id, [...(inbox.get(id) || []), "BloxForge (the app): the user's daily budget is exceeded. Finish only the edit in hand so nothing is left broken, then call report_done with success false and say what is left."]);
+    }
+  }
+
   return {
+    setBudget,
     setMax(value) { max = Math.min(Math.max(Math.trunc(value) || 1, 1), 15); },
     worker: (name) => workers.get(name),
     // F-COORD-03/04/06: the first agent to write a file holds it; others are refused until it goes idle 10 minutes or exits.
@@ -208,6 +238,7 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
         const from = directory.get(agent)?.name ?? agent;
         const queue = inbox.get(args.to) || [];
         if (queue.length >= 20) throw new Error('That agent has too many unread messages.');
+        if (master && workerOf.has(args.to)) spentOut();
         // A follow-up from the master reopens the worker's task, so it reports again.
         const w = master && workers.get(workerOf.get(args.to));
         if (w && w.status !== 'running') { w.status = 'running'; changed(); }
