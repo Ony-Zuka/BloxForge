@@ -108,6 +108,13 @@ async function switchAccount(id) {
   const open = [...agents.values()].filter((a) => !['stopped', 'error'].includes(a.box.dataset.state));
   const busy = open.some((a) => ['working', 'waiting'].includes(a.box.dataset.state));
   if (busy && !confirm(localStorage.lang === 'en' ? 'Some agents are busy. Restart them on the other account now?' : 'Des agents travaillent. Les relancer maintenant sur l\'autre compte ?')) return;
+  // Panels moved to an account with no login would all sit on its first-run screen.
+  if (open.length && !(await forge.loggedIn(id))) {
+    alert(localStorage.lang === 'en'
+      ? 'This account is not logged in yet. Close the agents, switch to it, launch one agent and log in.'
+      : "Ce compte n'est pas encore connecté. Ferme les agents, passe dessus, lance un seul agent et connecte-toi.");
+    return;
+  }
   switching = true;
   try {
     await Promise.all(open.map((a) => a.halt()));

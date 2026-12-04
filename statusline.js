@@ -9,7 +9,7 @@ process.stdin.on('end', () => {
   try { data = JSON.parse(input); } catch { return; }
   const pipe = process.env.BLOXFORGE_TEAM_PIPE;
   if (!pipe) return;
-  const args = { limits: data.rate_limits, agent: Number(process.env.BLOXFORGE_AGENT),
+  const args = { limits: data.rate_limits, account: process.env.BLOXFORGE_ACCOUNT || '', agent: Number(process.env.BLOXFORGE_AGENT),
     context: data.context_window?.used_percentage, duration: data.cost?.total_duration_ms };
   const socket = net.connect(pipe, () => socket.end(JSON.stringify({ tool: 'limits', args }) + '\n'));
   socket.on('error', () => {});

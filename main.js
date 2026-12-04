@@ -121,11 +121,13 @@ ipcMain.handle('plan-history', (_e, project) => plans().list(project));
 // Which Claude account new panels use. '' : the usual one.
 let account = '';
 let accounts = null;
-const claudeAccounts = () => (accounts ??= createAccounts(path.join(app.getPath('userData'), 'accounts'), path.join(os.homedir(), '.claude', 'projects')));
+const claudeAccounts = () => (accounts ??= createAccounts(path.join(app.getPath('userData'), 'accounts'), path.join(os.homedir(), '.claude')));
 ipcMain.handle('accounts', () => claudeAccounts().list());
+ipcMain.handle('logged-in', (_e, id) => claudeAccounts().loggedIn(id));
 ipcMain.handle('add-account', () => claudeAccounts().add());
 ipcMain.handle('use-account', (_e, id) => {
   account = claudeAccounts().dir(id) ? id : '';
+  claudeAccounts().share(account); // picks up tools and settings changed since last time
   budget = null; // each account has its own weekly limit
   return account;
 });
@@ -149,6 +151,7 @@ const team = createTeam({
     send('close', id);
   },
   onLimits: (limits) => {
+    if ((limits.account ?? '') !== account) return; // a late report from the account just left
     send('limits', limits);
     quota().read(limits.limits?.seven_day);
     checkBudget();
@@ -274,7 +277,7 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model, effort)
     args = agentArgs(project, id, slot, role, model, effort);
     term = pty.spawn(CLAUDE, args, {
       cwd: project, cols, rows, name: 'xterm-256color',
-      env: { ...process.env, ...(account && { CLAUDE_CONFIG_DIR: claudeAccounts().dir(account) }), BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_AGENT: String(id) },
+      env: { ...process.env, ...(account && { CLAUDE_CONFIG_DIR: claudeAccounts().dir(account) }), BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_AGENT: String(id), BLOXFORGE_ACCOUNT: account },
     });
   } catch (e) {
     if (role?.worker) team.exited(role.worker);

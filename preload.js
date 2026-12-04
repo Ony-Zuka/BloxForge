@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('forge', {
   dailyBudget: (value) => ipcRenderer.send('daily-budget', value),
   onBudget: (f) => ipcRenderer.on('budget', (_e, state) => f(state)),
   accounts: () => ipcRenderer.invoke('accounts'),
+  loggedIn: (id) => ipcRenderer.invoke('logged-in', id),
   addAccount: () => ipcRenderer.invoke('add-account'),
   useAccount: (id) => ipcRenderer.invoke('use-account', id),
   autoPlan: (on) => ipcRenderer.send('auto-plan', on),

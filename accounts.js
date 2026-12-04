@@ -3,21 +3,42 @@
 const fs = require('fs');
 const path = require('path');
 
-// root: where extra accounts live. shared: the usual account's conversations, linked into every extra one
-// so a panel resumes where it was after a switch.
-function createAccounts(root, shared) {
+// Everything else is the usual account's: folders are linked, so both see the same conversations and tools.
+const FOLDERS = ['projects', 'file-history', 'plans', 'todos', 'tasks', 'skills', 'plugins', 'agents', 'commands', 'hooks', 'output-styles', 'tools'];
+// Files are copied again before each use: Windows needs admin rights to link a file.
+const FILES = ['CLAUDE.md', 'settings.json', 'keybindings.json'];
+
+// root: where extra accounts live. base: the usual account's folder (~/.claude).
+function createAccounts(root, base) {
   const list = () => {
     try { return fs.readdirSync(root).filter((n) => /^\d+$/.test(n)).sort((a, b) => a - b); } catch { return []; }
   };
   const dir = (id) => (list().includes(id) ? path.join(root, id) : null);
+  function share(id) {
+    const to = dir(id);
+    if (!to) return;
+    for (const name of FOLDERS) {
+      const link = path.join(to, name);
+      const found = fs.lstatSync(link, { throwIfNoEntry: false });
+      if (found?.isSymbolicLink()) continue;
+      if (found) fs.renameSync(link, `${link}.old-${Date.now()}`); // kept, never deleted
+      fs.mkdirSync(path.join(base, name), { recursive: true });
+      fs.symlinkSync(path.join(base, name), link, 'junction');
+    }
+    for (const name of FILES) {
+      if (fs.existsSync(path.join(base, name))) fs.copyFileSync(path.join(base, name), path.join(to, name));
+    }
+  }
   return {
     list,
     dir,
+    share,
+    // Claude Code keeps the login in this file of the account's folder. Only its presence is checked.
+    loggedIn: (id) => id === '' || (!!dir(id) && fs.existsSync(path.join(dir(id), '.credentials.json'))),
     add() {
       const id = String(Math.max(1, ...list().map(Number)) + 1);
       fs.mkdirSync(path.join(root, id), { recursive: true });
-      fs.mkdirSync(shared, { recursive: true });
-      fs.symlinkSync(shared, path.join(root, id, 'projects'), 'junction');
+      share(id);
       return id;
     },
   };

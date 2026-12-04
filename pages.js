@@ -374,21 +374,23 @@ function budgetInputs() {
 }
 
 function accountRows() {
-  return later(forge.accounts(), (ids) => {
+  const found = forge.accounts().then(async (ids) => [ids, await Promise.all(ids.map((id) => forge.loggedIn(id)))]);
+  return later(found, ([ids, logged]) => {
     const current = localStorage.account || '';
     const buttons = ['', ...ids].map((id) => {
       const b = button(accountName(id), async () => { await switchAccount(id); renderPage(); });
       if (id === current) b.className = 'primary';
       return b;
     });
-    return [...buttons, button('Add account', async () => { await switchAccount(await forge.addAccount()); renderPage(); })];
+    const missing = ids.filter((_id, i) => !logged[i]).map((id) => el('p', 'note', `${accountName(id)}: not logged in`));
+    return [...missing, ...buttons, button('Add account', async () => { await switchAccount(await forge.addAccount()); renderPage(); })];
   });
 }
 
 function setupPage() {
   return [heading('Setup', 'Your machine, your games folder and your tools.'),
     el('h2', '', 'This machine'), machineRows(),
-    el('h2', '', 'Claude account'), el('p', 'note', 'Switching restarts the open agents and keeps their conversations. A new account asks you to log in inside the first agent you launch.'), accountRows(),
+    el('h2', '', 'Claude account'), el('p', 'note', 'Switching restarts the open agents and keeps their conversations. Skills, plugins and settings follow your main account. A new account asks you to log in inside the first agent you launch.'), accountRows(),
     el('h2', '', 'Daily budget'), el('p', 'note', 'Each day of your week unlocks that much more of the weekly limit: with 15, up to 45% on the third day. 0 removes the limit.'), ...budgetInputs(),
     el('h2', '', 'Games folder'), el('p', 'note', gamesRoot()),
     button('Choose folder', pickGamesRoot),
