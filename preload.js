@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('forge', {
   accounts: () => ipcRenderer.invoke('accounts'),
   loggedIn: (id) => ipcRenderer.invoke('logged-in', id),
   addAccount: () => ipcRenderer.invoke('add-account'),
+  removeAccount: (id) => ipcRenderer.invoke('remove-account', id),
   useAccount: (id) => ipcRenderer.invoke('use-account', id),
   autoPlan: (on) => ipcRenderer.send('auto-plan', on),
   planHistory: (project) => ipcRenderer.invoke('plan-history', project),

@@ -383,7 +383,14 @@ function accountRows() {
       return b;
     });
     const missing = ids.filter((_id, i) => !logged[i]).map((id) => el('p', 'note', `${accountName(id)}: not logged in`));
-    return [...missing, ...buttons, button('Add account', async () => { await switchAccount(await forge.addAccount()); renderPage(); })];
+    // The account in use cannot be removed: switch away first.
+    const removals = ids.filter((id) => id !== current).map((id) => button(`Remove account ${id}`, async () => {
+      if (!await forge.removeAccount(id)) return;
+      delete localStorage[`weekDay${id}`];
+      delete localStorage[`weekTime${id}`];
+      renderPage();
+    }));
+    return [...missing, ...buttons, button('Add account', async () => { await switchAccount(await forge.addAccount()); renderPage(); }), ...removals];
   });
 }
 

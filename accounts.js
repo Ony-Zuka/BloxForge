@@ -29,7 +29,18 @@ function createAccounts(root, base) {
       if (fs.existsSync(path.join(base, name))) fs.copyFileSync(path.join(base, name), path.join(to, name));
     }
   }
+  // The links go first, as links: what they point to belongs to the usual account.
+  function remove(id) {
+    const from = dir(id);
+    if (!from) return;
+    for (const name of fs.readdirSync(from)) {
+      const entry = path.join(from, name);
+      if (fs.lstatSync(entry).isSymbolicLink()) fs.unlinkSync(entry);
+    }
+    fs.rmSync(from, { recursive: true, force: true });
+  }
   return {
+    remove,
     list,
     dir,
     share,

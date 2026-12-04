@@ -104,6 +104,7 @@ const FR = {
 
 // Strings with numbers or names.
 const FR_PATTERNS = [
+  [/^Remove account (d+)$/, (m) => `Supprimer le compte ${m[1]}`],
   [/^Account (d+): not logged in$/, (m) => `Compte ${m[1]} : pas connecté`],
   [/^Account (\d+)$/, (m) => `Compte ${m[1]}`],
   [/^Plan auto-accepted: (\d+) worker\(s\)\.$/, (m) => `Plan accepté automatiquement : ${m[1]} ouvrier(s).`],

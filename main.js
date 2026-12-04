@@ -125,6 +125,24 @@ const claudeAccounts = () => (accounts ??= createAccounts(path.join(app.getPath(
 ipcMain.handle('accounts', () => claudeAccounts().list());
 ipcMain.handle('logged-in', (_e, id) => claudeAccounts().loggedIn(id));
 ipcMain.handle('add-account', () => claudeAccounts().add());
+// Asked here, not in the page: it deletes that account's login from this machine.
+ipcMain.handle('remove-account', async (_e, id) => {
+  if (id === account || !claudeAccounts().dir(id)) return false;
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning', buttons: ['Supprimer', 'Annuler'], defaultId: 1, cancelId: 1, title: 'BloxForge',
+    message: `Supprimer le compte ${id} de BloxForge ?`,
+    detail: 'Sa connexion sur cet ordinateur est effacée. Les conversations, compétences et plugins sont gardés. Ton abonnement Claude n’est pas touché.',
+  });
+  if (response !== 0) return false;
+  try {
+    claudeAccounts().remove(id);
+    fs.rmSync(path.join(app.getPath('userData'), `budget${id}.json`), { force: true });
+    return true;
+  } catch (e) {
+    console.error('account not removed:', e.message);
+    return false;
+  }
+});
 ipcMain.handle('use-account', (_e, id) => {
   account = claudeAccounts().dir(id) ? id : '';
   claudeAccounts().share(account); // picks up tools and settings changed since last time
