@@ -378,7 +378,7 @@ function accountRows() {
   return later(found, ([ids, logged]) => {
     const current = localStorage.account || '';
     const buttons = ['', ...ids].map((id) => {
-      const b = button(accountName(id), async () => { await switchAccount(id); renderPage(); });
+      const b = button(accountName(id), async () => { await switchAccount(id); await showAccounts(); renderPage(); });
       if (id === current) b.className = 'primary';
       return b;
     });
@@ -388,9 +388,10 @@ function accountRows() {
       if (!await forge.removeAccount(id)) return;
       delete localStorage[`weekDay${id}`];
       delete localStorage[`weekTime${id}`];
+      await showAccounts();
       renderPage();
     }));
-    return [...missing, ...buttons, button('Add account', async () => { await switchAccount(await forge.addAccount()); renderPage(); }), ...removals];
+    return [...missing, ...buttons, button('Add account', async () => { await switchAccount(await forge.addAccount()); await showAccounts(); renderPage(); }), ...removals];
   });
 }
 

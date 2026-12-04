@@ -96,8 +96,21 @@ const budgetSettings = () => ({
 // The week starts when each account's does.
 const weekKey = (key) => key + (localStorage.account || '');
 const accountName = (id) => (id ? `Account ${id}` : 'Main account');
+// The sidebar switch, shown once there is a second account.
+async function showAccounts() {
+  const ids = await forge.accounts();
+  $('account').replaceChildren(...['', ...ids].map((id) => Object.assign(el('option', '', accountName(id)), { value: id })));
+  $('account').value = localStorage.account || '';
+  $('account').hidden = !ids.length;
+}
+$('account').onchange = async () => {
+  await switchAccount($('account').value);
+  await showAccounts(); // back to the real one if the switch was refused
+  if (typeof view !== 'undefined' && view === 'setup') renderPage();
+};
 forge.useAccount(localStorage.account || '').then((id) => {
   localStorage.account = id;
+  showAccounts();
   forge.dailyBudget(budgetSettings());
 });
 
