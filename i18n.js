@@ -1,6 +1,8 @@
 // French by default. Dictionary keyed by the English text; pages are rebuilt often, so an observer re-applies it.
 // Untranslated strings stay English. window.untranslated() lists them (used to grow this table).
 const FR = {
+  'Claude account': 'Compte Claude', 'Main account': 'Compte principal', 'Add account': 'Ajouter un compte',
+  'Switching restarts the open agents and keeps their conversations. A new account asks you to log in inside the first agent you launch.': "Changer de compte relance les agents ouverts en gardant leurs conversations. Un nouveau compte te demande de te connecter dans le premier agent lancé.",
   'Daily budget': 'Budget par jour', 'max today': "max aujourd'hui", 'max today, paused': "max aujourd'hui, en pause",
   'Each day of your week unlocks that much more of the weekly limit: with 15, up to 45% on the third day. 0 removes the limit.': "Chaque jour de ta semaine débloque cette part en plus de la limite hebdomadaire : avec 15, jusqu'à 45 % le troisième jour. 0 enlève la limite.",
   'Percent per day': 'Pourcentage par jour', 'Forced pause at': 'Pause forcée à', 'Week starts on': 'Ma semaine commence le', 'At': 'À',
@@ -102,6 +104,7 @@ const FR = {
 
 // Strings with numbers or names.
 const FR_PATTERNS = [
+  [/^Account (\d+)$/, (m) => `Compte ${m[1]}`],
   [/^Plan auto-accepted: (\d+) worker\(s\)\.$/, (m) => `Plan accepté automatiquement : ${m[1]} ouvrier(s).`],
   [/^context (d+)%$/, (m) => `contexte ${m[1]} %`],
   [/^Launch failed: (.*)$/, (m) => `Échec du lancement : ${m[1]}`],

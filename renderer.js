@@ -90,10 +90,37 @@ let today = null;
 const budgetSettings = () => ({
   daily: Number(localStorage.dailyBudget ?? 15),
   pause: Number(localStorage.pauseAt ?? 16),
-  weekDay: localStorage.weekDay ? Number(localStorage.weekDay) : null,
-  weekTime: localStorage.weekTime || '00:00',
+  weekDay: localStorage[weekKey('weekDay')] ? Number(localStorage[weekKey('weekDay')]) : null,
+  weekTime: localStorage[weekKey('weekTime')] || '00:00',
 });
-forge.dailyBudget(budgetSettings());
+// The week starts when each account's does.
+const weekKey = (key) => key + (localStorage.account || '');
+const accountName = (id) => (id ? `Account ${id}` : 'Main account');
+forge.useAccount(localStorage.account || '').then((id) => {
+  localStorage.account = id;
+  forge.dailyBudget(budgetSettings());
+});
+
+// Switching restarts the running panels on the other account; their conversations are shared.
+let switching = false;
+async function switchAccount(id) {
+  if (switching || id === (localStorage.account || '')) return;
+  const open = [...agents.values()].filter((a) => !['stopped', 'error'].includes(a.box.dataset.state));
+  const busy = open.some((a) => ['working', 'waiting'].includes(a.box.dataset.state));
+  if (busy && !confirm(localStorage.lang === 'en' ? 'Some agents are busy. Restart them on the other account now?' : 'Des agents travaillent. Les relancer maintenant sur l\'autre compte ?')) return;
+  switching = true;
+  try {
+    await Promise.all(open.map((a) => a.halt()));
+    localStorage.account = await forge.useAccount(id);
+    for (const key of Object.keys(limits)) delete limits[key];
+    today = null;
+    forge.dailyBudget(budgetSettings());
+    overview();
+    for (const a of open) await a.resume();
+  } finally {
+    switching = false;
+  }
+}
 forge.onBudget((state) => { today = state; overview(); });
 
 // Side list and top bar. Only what the app really knows.
@@ -132,6 +159,7 @@ function overview() {
     if (l.used_percentage >= 80) part.className = 'warn';
     parts.push(part);
   }
+  if (localStorage.account) parts.push(el('span', '', accountName(localStorage.account)));
   if (today?.limit) {
     const part = count(`${today.used}/${today.limit}%`, today.level === 'ok' ? 'max today' : 'max today, paused');
     if (today.level !== 'ok') part.className = 'warn';
@@ -265,17 +293,23 @@ async function addAgent(role) {
     }
     choice[key] = picker.value;
     if (role?.master) localStorage[key === 'model' ? 'masterModel' : 'masterEffort'] = picker.value;
-    // Closing is blocked too: a worker closed halfway through would never be reported as closed.
-    const locked = [...pickers, box.querySelector('.close')];
-    for (const c of locked) c.disabled = true;
+    await agent.halt();
+    await agent.resume();
+  };
+  // Closing is blocked meanwhile: a worker closed halfway through would never be reported as closed.
+  const lock = (on) => { for (const c of [...pickers, box.querySelector('.close')]) c.disabled = on; };
+  agent.halt = async () => {
+    lock(true);
     clearTimeout(agent.timer);
     await forge.stopWait(id);
+  };
+  agent.resume = async () => {
     clearTimeout(agent.timer);
     agent.hooked = false;
     term.reset();
     if (role?.master) $('master').disabled = true;
     await start();
-    for (const c of locked) c.disabled = false;
+    lock(false);
   };
   await start();
 }

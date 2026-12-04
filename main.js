@@ -11,6 +11,7 @@ const { sessionTokens } = require('./tokens');
 const versions = require('./versions');
 const { createHistory } = require('./plan-history');
 const { createBudget } = require('./budget');
+const { createAccounts } = require('./accounts');
 
 const local = path.join(os.homedir(), '.local', 'bin', 'claude.exe');
 const CLAUDE = fs.existsSync(local) ? local : 'claude.exe';
@@ -117,9 +118,21 @@ const plans = () => (history ??= createHistory(path.join(app.getPath('userData')
 ipcMain.on('auto-plan', (_e, on) => { autoPlan = on === true; });
 ipcMain.handle('plan-history', (_e, project) => plans().list(project));
 
+// Which Claude account new panels use. '' : the usual one.
+let account = '';
+let accounts = null;
+const claudeAccounts = () => (accounts ??= createAccounts(path.join(app.getPath('userData'), 'accounts'), path.join(os.homedir(), '.claude', 'projects')));
+ipcMain.handle('accounts', () => claudeAccounts().list());
+ipcMain.handle('add-account', () => claudeAccounts().add());
+ipcMain.handle('use-account', (_e, id) => {
+  account = claudeAccounts().dir(id) ? id : '';
+  budget = null; // each account has its own weekly limit
+  return account;
+});
+
 // The daily budget is the user's setting too.
 let budget = null;
-const quota = () => (budget ??= createBudget(path.join(app.getPath('userData'), 'budget.json')));
+const quota = () => (budget ??= createBudget(path.join(app.getPath('userData'), `budget${account}.json`)));
 function checkBudget() {
   const state = quota().state();
   team.setBudget(state.level, autoPlan);
@@ -261,7 +274,7 @@ ipcMain.handle('start', (_e, id, project, slot, cols, rows, role, model, effort)
     args = agentArgs(project, id, slot, role, model, effort);
     term = pty.spawn(CLAUDE, args, {
       cwd: project, cols, rows, name: 'xterm-256color',
-      env: { ...process.env, BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_AGENT: String(id) },
+      env: { ...process.env, ...(account && { CLAUDE_CONFIG_DIR: claudeAccounts().dir(account) }), BLOXFORGE_TEAM_PIPE: TEAM_PIPE, BLOXFORGE_AGENT: String(id) },
     });
   } catch (e) {
     if (role?.worker) team.exited(role.worker);

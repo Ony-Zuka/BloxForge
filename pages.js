@@ -352,7 +352,7 @@ function budgetInputs() {
     input.value = value;
     input.setAttribute('aria-label', label);
     input.onchange = () => {
-      localStorage[key] = input.value;
+      localStorage[key.startsWith('week') ? weekKey(key) : key] = input.value;
       forge.dailyBudget(budgetSettings());
     };
     const line = el('label', 'note', label + ' ');
@@ -368,14 +368,27 @@ function budgetInputs() {
   return [
     field('Percent per day', 'dailyBudget', number(), now.daily),
     field('Forced pause at', 'pauseAt', number(), now.pause),
-    field('Week starts on', 'weekDay', days, localStorage.weekDay || ''),
+    field('Week starts on', 'weekDay', days, localStorage[weekKey('weekDay')] || ''),
     field('At', 'weekTime', Object.assign(el('input'), { type: 'time' }), now.weekTime),
   ];
+}
+
+function accountRows() {
+  return later(forge.accounts(), (ids) => {
+    const current = localStorage.account || '';
+    const buttons = ['', ...ids].map((id) => {
+      const b = button(accountName(id), async () => { await switchAccount(id); renderPage(); });
+      if (id === current) b.className = 'primary';
+      return b;
+    });
+    return [...buttons, button('Add account', async () => { await switchAccount(await forge.addAccount()); renderPage(); })];
+  });
 }
 
 function setupPage() {
   return [heading('Setup', 'Your machine, your games folder and your tools.'),
     el('h2', '', 'This machine'), machineRows(),
+    el('h2', '', 'Claude account'), el('p', 'note', 'Switching restarts the open agents and keeps their conversations. A new account asks you to log in inside the first agent you launch.'), accountRows(),
     el('h2', '', 'Daily budget'), el('p', 'note', 'Each day of your week unlocks that much more of the weekly limit: with 15, up to 45% on the third day. 0 removes the limit.'), ...budgetInputs(),
     el('h2', '', 'Games folder'), el('p', 'note', gamesRoot()),
     button('Choose folder', pickGamesRoot),
