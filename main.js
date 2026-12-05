@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Notification, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Notification, shell, screen } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -422,6 +422,50 @@ ipcMain.handle('machine', () => new Promise((done) => {
   });
 }));
 
+// The overlay: always on top, and left out of screen captures so Studio screenshots never show it.
+let overlay = null;
+ipcMain.on('overlay-toggle', () => {
+  if (overlay) return overlay.close();
+  const file = path.join(app.getPath('userData'), 'overlay.json');
+  const saved = readJson(file);
+  const main = screen.getDisplayMatching(win.getBounds());
+  const area = (screen.getAllDisplays().find((d) => d.id !== main.id) ?? main).workArea;
+  // A saved place on a screen that is gone is forgotten.
+  const visible = Number.isFinite(saved.x) && screen.getAllDisplays().some((d) => saved.x < d.bounds.x + d.bounds.width && saved.x + saved.width > d.bounds.x && saved.y >= d.bounds.y && saved.y < d.bounds.y + d.bounds.height);
+  overlay = new BrowserWindow({
+    ...(visible ? saved : { width: 420, height: 520, x: area.x + area.width - 440, y: area.y + 20 }),
+    minWidth: 300, minHeight: 300, frame: false, alwaysOnTop: true, maximizable: false, fullscreenable: false, show: false,
+    backgroundColor: '#100d17', webPreferences: { preload: path.join(__dirname, 'overlay-preload.js') },
+  });
+  overlay.setContentProtection(true);
+  overlay.setAlwaysOnTop(true, 'screen-saver');
+  overlay.once('ready-to-show', () => overlay.showInactive()); // does not take the focus from Studio
+  overlay.on('close', () => {
+    try { fs.writeFileSync(file, JSON.stringify(overlay.getBounds())); } catch { /* opens at the default place */ }
+  });
+  overlay.on('closed', () => { overlay = null; send('overlay', false); });
+  overlay.loadFile('overlay.html');
+  send('overlay', true);
+});
+ipcMain.on('overlay-state', (_e, state) => {
+  if (overlay && !overlay.isDestroyed()) overlay.webContents.send('overlay-state', state);
+});
+// A line for the master. Never into a question (Enter would answer it) nor after a draft (it would be sent with it).
+ipcMain.handle('overlay-send', (e, value) => {
+  const id = master?.id;
+  const term = agents.get(id);
+  const text = String(value).replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').trim().slice(0, 2000);
+  if (e.sender !== overlay?.webContents || !term || !text || !['idle', 'working'].includes(shown.get(id))) return shown.get(id) === 'waiting' ? 'waiting' : 'none';
+  if (typed.has(id) || waking.has(id)) return 'draft';
+  waking.add(id); // nothing else is typed in until Enter is sent
+  term.write(text);
+  setTimeout(() => {
+    if (agents.get(id) === term && shown.get(id) !== 'waiting') term.write('\r');
+    waking.delete(id);
+  }, 200);
+  return null;
+});
+
 ipcMain.on('input', (_e, id, d) => {
   // Terminal reports and arrow keys start with Escape, a paste does too. Answering a prompt is not a draft.
   if (shown.get(id) !== 'waiting' && (!d.startsWith('\x1b') || d.startsWith('\x1b[200~'))) typed.add(id);
@@ -463,6 +507,7 @@ app.whenReady().then(() => {
     });
     if (n !== 0) e.preventDefault();
   });
+  win.on('closed', () => overlay?.destroy());
   win.loadFile('index.html');
   if (process.env.BLOXFORGE_SMOKE) smoke(process.env.BLOXFORGE_SMOKE);
 });

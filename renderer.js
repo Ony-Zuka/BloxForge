@@ -406,6 +406,34 @@ $('auto-plan').onclick = () => {
   showAuto();
 };
 showAuto();
+// What the overlay shows, read from this page once a second while it is open.
+let overlayTimer = 0;
+function overlayState() {
+  const all = [...agents.values()];
+  const quota = [['five_hour', '5 h'], ['seven_day', localStorage.lang === 'en' ? 'week' : 'semaine']]
+    .filter(([key]) => limits[key] && limits[key].resets_at * 1000 > Date.now())
+    .map(([key, label]) => `${label} ${Math.round(limits[key].used_percentage)}%`);
+  if (today?.limit) quota.push(`max ${today.used}/${today.limit}%${today.level === 'ok' ? '' : ' (pause)'}`);
+  if (localStorage.account) quota.push(accountName(localStorage.account));
+  const lead = all.find((a) => a.role?.master && a.box.dataset.state !== 'stopped');
+  let text = null;
+  if (lead) {
+    const buffer = lead.term.buffer.active;
+    const lines = [];
+    for (let i = Math.max(0, buffer.length - 60); i < buffer.length; i++) lines.push(buffer.getLine(i)?.translateToString(true) ?? '');
+    // The terminal's full-width rules would wrap over several lines in the overlay.
+    text = lines.join('\n').replace(/─{8,}/g, '─'.repeat(8)).trim();
+  }
+  forge.overlayState({ en: localStorage.lang === 'en', quota, master: text, agents: all.map((a) => ({ name: a.box.querySelector('input').value, state: a.box.dataset.state || 'ready' })) });
+}
+$('overlay').onclick = () => forge.toggleOverlay();
+forge.onOverlay((open) => {
+  $('overlay').setAttribute('aria-pressed', String(open));
+  $('overlay').classList.toggle('primary', open);
+  clearInterval(overlayTimer);
+  if (open) overlayTimer = setInterval(overlayState, 1000);
+});
+
 function showRights() {
   const on = localStorage.fullRights === '1';
   $('full-rights').textContent = on ? 'Worker rights: full' : 'Worker rights: ask me';

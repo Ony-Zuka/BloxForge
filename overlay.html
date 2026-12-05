@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>BloxForge overlay</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #100d17; color: #ece8f5; border: 1px solid #3a3350; font: 12px/1.4 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+    header { display: flex; justify-content: space-between; align-items: center; -webkit-app-region: drag; font-weight: 700; }
+    button, input { background: #1d1829; color: inherit; border: 1px solid #3a3350; border-radius: 6px; padding: 4px 8px; font: inherit; }
+    button { cursor: pointer; -webkit-app-region: no-drag; }
+    #quota { color: #a79fbd; }
+    #agents { display: flex; flex-direction: column; gap: 2px; max-height: 35vh; overflow-y: auto; }
+    .agent { display: flex; justify-content: space-between; gap: 8px; }
+    .working { color: #6ee7a0; }
+    .waiting { color: #ffcc4d; font-weight: 700; }
+    .warn { color: #ffcc4d; }
+    #screen { flex: 1; min-height: 0; margin: 0; overflow: auto; background: #09070e; border-radius: 6px; padding: 6px; font: 11px/1.35 'Cascadia Mono', Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    form { display: flex; gap: 6px; }
+    input { flex: 1; min-width: 0; }
+  </style>
+</head>
+<body>
+  <header><span>BloxForge</span><button id="close" aria-label="Fermer">x</button></header>
+  <div id="quota"></div>
+  <div id="agents"></div>
+  <pre id="screen"></pre>
+  <form id="send"><input id="text" maxlength="2000" autocomplete="off"><button id="go">OK</button></form>
+  <div id="note" class="warn" hidden></div>
+  <script src="overlay.js"></script>
+</body>
+</html>

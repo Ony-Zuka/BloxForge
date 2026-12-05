@@ -1,6 +1,7 @@
 // French by default. Dictionary keyed by the English text; pages are rebuilt often, so an observer re-applies it.
 // Untranslated strings stay English. window.untranslated() lists them (used to grow this table).
 const FR = {
+  'A small window kept on top, for a second screen. Left out of screen captures.': "Petite fenêtre toujours devant, pour un second écran. Absente des captures d'écran.", 'Overlay': 'Overlay',
   'Worker rights: full': 'Droits ouvriers : tous', 'Worker rights: ask me': 'Droits ouvriers : me demander',
   'Workers act without asking you. Applies to workers started afterwards.': 'Les ouvriers agissent sans te demander. Vaut pour ceux lancés ensuite.',
   'Claude account': 'Compte Claude', 'Main account': 'Compte principal', 'Add account': 'Ajouter un compte',
