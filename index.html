@@ -161,6 +161,9 @@
     .task { flex-wrap: wrap; }
     .who { flex-basis: 100%; font-size: 11px; color: var(--muted); }
     button.export { align-self: flex-start; margin-bottom: 14px; }
+    .shots { display: flex; gap: 6px; padding: 4px 8px; overflow-x: auto; flex: none; background: var(--panel); border-top: 1px solid var(--line); }
+    .shots:empty { display: none; }
+    .shots img { height: 56px; border-radius: 6px; border: 1px solid var(--line); cursor: zoom-in; }
     .agent-usage { display: flex; gap: 4px; align-items: center; padding: 3px 8px; background: var(--panel); border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
     .agent-usage .track { flex: 1; min-width: 8px; margin: 0; height: 4px; }
     .agent-usage button { padding: 0 3px; font-size: 11px; }

@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('forge', {
   toggleOverlay: () => ipcRenderer.send('overlay-toggle'),
   overlayState: (state) => ipcRenderer.send('overlay-state', state),
   onOverlay: (f) => ipcRenderer.on('overlay', (_e, open) => f(open)),
+  onImages: (f) => ipcRenderer.on('images', (_e, list) => f(list)),
+  openImage: (file) => ipcRenderer.send('open-image', file),
   autoPlan: (on) => ipcRenderer.send('auto-plan', on),
   planHistory: (project) => ipcRenderer.invoke('plan-history', project),
   onAutoApproved: (f) => ipcRenderer.on('auto-approved', (_e, count) => f(count)),

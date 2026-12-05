@@ -8,6 +8,13 @@ const line = (cls, ...parts) => {
 };
 let en = false;
 
+const thumbs = (list) => list.map((i) => {
+    const img = Object.assign(document.createElement('img'), { src: i.url, alt: i.name, title: i.name });
+    img.onclick = () => overlay.openImage(i.file);
+    return img;
+  });
+overlay.onImages((list) => $('shots').replaceChildren(...thumbs(list)));
+
 overlay.onState((s) => {
   en = s.en;
   const states = en ? {} : { working: 'travaille', waiting: 'attend ta réponse', idle: 'inactif', ready: 'prêt', stopped: 'arrêté', error: 'erreur' };

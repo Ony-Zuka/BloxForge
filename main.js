@@ -7,7 +7,9 @@ const pty = require('node-pty');
 const { createTeam, listen } = require('./orchestra');
 const { syncSkills } = require('./skills-sync');
 const { fetchStats } = require('./stats');
-const { sessionTokens } = require('./tokens');
+const { sessionTokens, findTranscript } = require('./tokens');
+const { recentImages } = require('./images');
+const { pathToFileURL } = require('url');
 const versions = require('./versions');
 const { createHistory } = require('./plan-history');
 const { createBudget } = require('./budget');
@@ -337,6 +339,49 @@ setInterval(() => {
   for (const [id, session] of sessions) { const t = sessionTokens(session); if (t) send('tokens', id, t); }
 }, 5000);
 
+// The last images the master named, shown as thumbnails here and on the overlay.
+let images = []; // { file, name, url }
+let imagesSeen = '';
+function readImages() {
+  const log = master && findTranscript(sessions.get(master.id));
+  let files = [];
+  if (log) {
+    try {
+      const stamp = `${log} ${fs.statSync(log).mtimeMs}`;
+      if (stamp === imagesSeen) return;
+      imagesSeen = stamp;
+      files = recentImages(fs.readFileSync(log, 'utf8'), [master.project, path.join(log.slice(0, -'.jsonl'.length), 'tool-results')]);
+    } catch { return; }
+  } else imagesSeen = '';
+  if (files.join() === images.map((i) => i.file).join()) return;
+  images = files.flatMap((file) => {
+    try {
+      if (fs.statSync(file).size > 8e6) return [];
+      const type = path.extname(file).slice(1).toLowerCase().replace('jpg', 'jpeg');
+      return [{ file, name: path.basename(file), url: `data:image/${type};base64,${fs.readFileSync(file).toString('base64')}` }];
+    } catch { return []; }
+  });
+  sendImages();
+}
+function sendImages() {
+  send('images', images);
+  if (overlay && !overlay.isDestroyed()) overlay.webContents.send('images', images);
+}
+setInterval(readImages, 3000);
+
+// One image full screen, on the screen of the window that asked. A click or a key closes it.
+let viewer = null;
+ipcMain.on('open-image', (e, file) => {
+  if (!images.some((i) => i.file === file)) return; // only what is on show
+  const from = BrowserWindow.fromWebContents(e.sender);
+  viewer?.destroy();
+  viewer = new BrowserWindow({ ...screen.getDisplayMatching(from.getBounds()).bounds, frame: false, fullscreen: true, alwaysOnTop: true, backgroundColor: '#000000' });
+  viewer.setContentProtection(from === overlay); // asked from the overlay: stays out of captures too
+  viewer.setAlwaysOnTop(true, 'screen-saver');
+  viewer.on('closed', () => { viewer = null; });
+  viewer.loadFile('viewer.html', { hash: encodeURIComponent(pathToFileURL(file).href) });
+});
+
 // F-VER-01: save and restore versions of the game folder. A restore asks which version, and keeps the one it replaces.
 ipcMain.handle('history', (_e, project) => {
   try {
@@ -441,7 +486,10 @@ ipcMain.on('overlay-toggle', () => {
   });
   overlay.setContentProtection(true);
   overlay.setAlwaysOnTop(true, 'screen-saver');
-  overlay.once('ready-to-show', () => overlay.showInactive()); // does not take the focus from Studio
+  overlay.once('ready-to-show', () => {
+    overlay.showInactive(); // does not take the focus from Studio
+    sendImages();
+  });
   overlay.on('close', () => {
     try { fs.writeFileSync(file, JSON.stringify(overlay.getBounds())); } catch { /* opens at the default place */ }
   });
@@ -509,7 +557,7 @@ app.whenReady().then(() => {
     });
     if (n !== 0) e.preventDefault();
   });
-  win.on('closed', () => overlay?.destroy());
+  win.on('closed', () => { overlay?.destroy(); viewer?.destroy(); });
   win.loadFile('index.html');
   if (process.env.BLOXFORGE_SMOKE) smoke(process.env.BLOXFORGE_SMOKE);
 });

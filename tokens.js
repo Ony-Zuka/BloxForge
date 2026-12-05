@@ -37,4 +37,4 @@ function sessionTokens(session) {
   try { return sumUsage(fs.readFileSync(file, 'utf8')); } catch { return null; }
 }
 
-module.exports = { sumUsage, sessionTokens };
+module.exports = { sumUsage, sessionTokens, findTranscript };

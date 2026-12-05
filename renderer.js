@@ -219,7 +219,8 @@ async function addAgent(role) {
     button('Compact', () => type('/compact')),
     button('Clear', () => { if (confirm(localStorage.lang === 'en' ? 'Clear this conversation?' : 'Effacer cette conversation ?')) type('/clear'); }),
     button('Checkpoint', async () => { $('top').textContent = await forge.saveVersion(role?.project || project); }));
-  box.append(usage);
+  const strip = el('div', 'shots');
+  box.append(strip, usage);
   const name = box.querySelector('input');
   name.value = role?.master ? 'Master' : role?.worker ? `${role.worker} ${role.title}` : `Agent ${id}`;
   name.oninput = () => { overview(); forge.rename(id, name.value); };
@@ -261,13 +262,14 @@ async function addAgent(role) {
   }
   const color = AGENT_COLORS[(id - 1) % AGENT_COLORS.length];
   box.style.setProperty('--agent', color);
-  const agent = { term, fit, box, slot, role, color, state: box.querySelector('.state'), timer: 0, context: null, duration: 0 };
+  const agent = { shots: strip, term, fit, box, slot, role, color, state: box.querySelector('.state'), timer: 0, context: null, duration: 0 };
   agent.setContext = (value) => {
     agent.context = value;
     percent.textContent = `context ${value}%`;
     track.firstChild.style.width = `${value}%`;
   };
   agents.set(id, agent);
+  showShots();
   if (role?.master) $('master').disabled = true;
   layout();
 
@@ -415,6 +417,21 @@ function setTermSize(value) {
     if (a.box.offsetParent) a.fit.fit(); // a hidden panel is fitted when it shows again
   }
 }
+
+// The master's images sit above its usage bar.
+let shots = [];
+const thumbs = (list) => list.map((i) => {
+    const img = Object.assign(document.createElement('img'), { src: i.url, alt: i.name, title: i.name });
+    img.onclick = () => forge.openImage(i.file);
+    return img;
+  });
+function showShots() {
+  for (const a of agents.values()) if (a.role?.master) a.shots.replaceChildren(...thumbs(shots));
+}
+forge.onImages((list) => {
+  shots = list;
+  showShots();
+});
 
 // What the overlay shows, read from this page once a second while it is open.
 let overlayTimer = 0;
