@@ -14,13 +14,19 @@ Then double-click `dist/BloxForge/BloxForge.exe`. Build again after a code chang
 ## Test
     npm test
 
+## Features
+- `Master` opens one agent that leads workers. It proposes a plan (tasks, model, effort); workers start only after you approve it. It can follow up with workers and close them.
+- Auto-accept for plans (off by default), with a history of what each worker did.
+- Long plans kept in `forge/plan.json`, shown in the Roadmap page.
+- Daily pace on the weekly usage limit: the team pauses when the day's share is reached.
+- Extra Claude accounts, sharing conversations, skills and settings.
+- Always-on-top overlay, left out of screen captures: agents, quota, master terminal and input.
+- Thumbnails of the images the master mentions.
+
 ## Agent limits
 Agents only get the locked Studio MCP server, cannot upload to Roblox or call Open Cloud through it, and cannot read `.env`, key files or `~/.ssh` with their file tools.
 
+By default, permission requests stay yours. The `Worker rights` switch (off by default) runs new workers in bypass permissions mode: they then run commands and edit files without asking. Turn it on only if you accept that.
+
 ## Skills
-
 `skills/` is copied into the game at launch. Compare with and without them: `node eval/run.js` (costs tokens).
-
-## Master agent
-
-`Master` opens one agent that leads workers. It proposes a plan (tasks, model, effort); workers start only after you approve it in the app. The `Agents` number is the limit of open workers. The master cannot type into a worker, so permission requests stay yours.
