@@ -222,7 +222,11 @@ function later(promise, build) {
 function usagePage() {
   const meters = [['five_hour', '5-hour limit'], ['seven_day', 'Weekly limit']]
     .filter(([key]) => limits[key] && limits[key].resets_at * 1000 > Date.now())
-    .map(([key, label]) => meter(label, Math.round(limits[key].used_percentage)));
+    .map(([key, label]) => {
+      const box = meter(label, Math.round(limits[key].used_percentage));
+      if (key === 'five_hour') box.firstChild.insertBefore(el('span', 'note', resetTime(limits[key])), box.firstChild.lastChild);
+      return box;
+    });
   const list = [...agents.values()].map((a) => [a.box.querySelector('input').value, `${Math.round(a.duration / 60000)} min`,
     a.context === null ? 'context -' : `context ${a.context}%`, a.box.querySelector('[data-tokens]').textContent]);
   return [heading('Usage', 'Limits shared by all agents, then each agent.'),

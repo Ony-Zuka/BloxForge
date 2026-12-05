@@ -5,15 +5,17 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:">
   <title>BloxForge overlay</title>
   <style>
-    :root { color-scheme: dark; }
+    :root { color-scheme: dark; background: #100d17; }
     * { box-sizing: border-box; }
-    body { margin: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #100d17; color: #ece8f5; border: 1px solid #3a3350; font: 12px/1.4 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #100d17; color: #ece8f5; border: 3px solid #55535c; font: 12px/1.4 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+    body.busy { border-color: transparent; background: linear-gradient(#100d17, #100d17) padding-box, linear-gradient(135deg, #ec4899, #8b5cf6) border-box; }
     header { display: flex; justify-content: space-between; align-items: center; -webkit-app-region: drag; font-weight: 700; }
     button, input { background: #1d1829; color: inherit; border: 1px solid #3a3350; border-radius: 6px; padding: 4px 8px; font: inherit; }
     button { cursor: pointer; -webkit-app-region: no-drag; }
     #quota { color: #a79fbd; }
-    #agents { display: flex; flex-direction: column; gap: 2px; max-height: 35vh; overflow-y: auto; }
-    .agent { display: flex; justify-content: space-between; gap: 8px; }
+    #agents { display: flex; flex-direction: column; gap: 4px; max-height: 40vh; flex: none; overflow-y: auto; }
+    .agent { display: flex; justify-content: space-between; gap: 8px; font-size: 16px; }
+    .agent span:last-child { white-space: nowrap; font-weight: 700; }
     .working { color: #6ee7a0; }
     .waiting { color: #ffcc4d; font-weight: 700; }
     .warn { color: #ffcc4d; }

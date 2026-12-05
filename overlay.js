@@ -20,6 +20,8 @@ overlay.onState((s) => {
   const states = en ? {} : { working: 'travaille', waiting: 'attend ta réponse', idle: 'inactif', ready: 'prêt', stopped: 'arrêté', error: 'erreur' };
   $('quota').textContent = s.quota.join('  |  ') || (en ? 'Quota: after the first reply' : 'Quota : après la première réponse');
   $('agents').replaceChildren(...s.agents.map((a) => line(`agent ${a.state}`, a.name, states[a.state] || a.state)));
+  // Pink while anyone works or waits, grey once all are done.
+  document.body.classList.toggle('busy', s.agents.some((a) => ['working', 'waiting'].includes(a.state)));
   const screen = $('screen');
   screen.style.fontSize = `${s.size}px`;
   const atEnd = screen.scrollHeight - screen.scrollTop - screen.clientHeight < 30;

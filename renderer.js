@@ -178,6 +178,7 @@ function overview() {
     part.title = new Date(l.resets_at * 1000).toLocaleString();
     if (l.used_percentage >= 80) part.className = 'warn';
     parts.push(part);
+    if (key === 'five_hour') parts.push(el('span', '', resetTime(l)));
   }
   if (localStorage.account) parts.push(el('span', '', accountName(localStorage.account)));
   if (today?.limit) {
@@ -433,13 +434,18 @@ forge.onImages((list) => {
   showShots();
 });
 
+// When a limit resets, on French time.
+function resetTime(l) {
+  return `reset ${new Date(l.resets_at * 1000).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })}`;
+}
+
 // What the overlay shows, read from this page once a second while it is open.
 let overlayTimer = 0;
 function overlayState() {
   const all = [...agents.values()];
   const quota = [['five_hour', '5 h'], ['seven_day', localStorage.lang === 'en' ? 'week' : 'semaine']]
     .filter(([key]) => limits[key] && limits[key].resets_at * 1000 > Date.now())
-    .map(([key, label]) => `${label} ${Math.round(limits[key].used_percentage)}%`);
+    .map(([key, label]) => `${label} ${Math.round(limits[key].used_percentage)}%${key === 'five_hour' ? ` (${resetTime(limits[key])})` : ''}`);
   if (today?.limit) quota.push(`max ${today.used}/${today.limit}%${today.level === 'ok' ? '' : ' (pause)'}`);
   if (localStorage.account) quota.push(accountName(localStorage.account));
   const lead = all.find((a) => a.role?.master && a.box.dataset.state !== 'stopped');
