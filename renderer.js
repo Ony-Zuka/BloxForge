@@ -434,7 +434,7 @@ function overlayState() {
     // The terminal's full-width rules would wrap over several lines in the overlay.
     text = lines.join('\n').replace(/─{8,}/g, '─'.repeat(8)).trim();
   }
-  forge.overlayState({ en: localStorage.lang === 'en', quota, master: text, agents: all.map((a) => ({ name: a.box.querySelector('input').value, state: a.box.dataset.state || 'ready' })) });
+  forge.overlayState({ size: termSize(), en: localStorage.lang === 'en', quota, master: text, agents: all.map((a) => ({ name: a.box.querySelector('input').value, state: a.box.dataset.state || 'ready' })) });
 }
 $('overlay').onclick = () => forge.toggleOverlay();
 forge.onOverlay((open) => {

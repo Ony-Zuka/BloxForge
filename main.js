@@ -63,6 +63,7 @@ function prepare(project, id, role) {
   const settings = path.join(app.getPath('userData'), 'settings.json');
   const hook = (state) => [{ hooks: [{ type: 'command', command: `node "${path.join(__dirname, 'hook.js')}" ${state}` }] }];
   const hooks = { UserPromptSubmit: [...hook('working'), ...hook('inbox')], Stop: hook('idle'),
+    SessionStart: [{ matcher: 'startup|resume|clear', ...hook('idle')[0] }],
     Notification: [{ matcher: 'permission_prompt|elicitation_dialog', ...hook('waiting')[0] }, { matcher: 'idle_prompt', ...hook('idle')[0] }],
     PostToolUse: hook('inbox'),
     PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: hook('claim')[0].hooks }] };
@@ -84,10 +85,11 @@ const shown = new Map();
 const status = (id, state) => {
   send('status', id, state);
   if (state === 'working') typed.delete(id);
-  const same = shown.get(id) === state;
+  const before = shown.get(id);
+  const same = before === state;
   shown.set(id, state);
   if (same) return;
-  if (state === 'working' || !win || win.isFocused() || !Notification.isSupported()) return;
+  if (before === undefined || state === 'working' || !win || win.isFocused() || !Notification.isSupported()) return;
   new Notification({
     title: 'BloxForge', body: state === 'waiting' ? `L'agent ${id} t'attend.` : `L'agent ${id} a terminé.`,
   }).on('click', () => win.show()).show();

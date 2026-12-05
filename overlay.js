@@ -14,6 +14,7 @@ overlay.onState((s) => {
   $('quota').textContent = s.quota.join('  |  ') || (en ? 'Quota: after the first reply' : 'Quota : après la première réponse');
   $('agents').replaceChildren(...s.agents.map((a) => line(`agent ${a.state}`, a.name, states[a.state] || a.state)));
   const screen = $('screen');
+  screen.style.fontSize = `${s.size}px`;
   const atEnd = screen.scrollHeight - screen.scrollTop - screen.clientHeight < 30;
   screen.textContent = s.master ?? (en ? 'No master running.' : 'Aucun maître lancé.');
   if (atEnd) screen.scrollTop = screen.scrollHeight;
@@ -35,13 +36,4 @@ $('send').onsubmit = async (e) => {
   $('note').hidden = !refused;
   if (!refused) $('text').value = '';
 };
-// The overlay keeps its own size: it is read from further away.
-const size = (step) => {
-  const value = Math.min(Math.max((Number(localStorage.overlaySize) || 11) + step, 8), 28);
-  localStorage.overlaySize = String(value);
-  $('screen').style.fontSize = `${value}px`;
-};
-size(0);
-$('smaller').onclick = () => size(-1);
-$('bigger').onclick = () => size(1);
 $('close').onclick = () => window.close();
