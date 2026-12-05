@@ -238,6 +238,8 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
       if (tool === 'set_task' && directory.has(agent)) { directory.get(agent).task = String(args.task ?? '').slice(0, 120); return 'ok'; }
       if (tool === 'send_message') {
         if (!directory.has(args.to) || args.to === agent) throw new Error('Unknown agent id. Call list_agents.');
+        const text = typeof args.text === 'string' ? args.text.trim() : '';
+        if (!text) throw new Error('Empty message, nothing was sent. Put the message in "text" and send it again.');
         const from = directory.get(agent)?.name ?? agent;
         const queue = inbox.get(args.to) || [];
         if (queue.length >= 20) throw new Error('That agent has too many unread messages.');
@@ -245,7 +247,7 @@ function createTeam({ approve, launch, status = () => {}, onLimits = () => {}, o
         // A follow-up from the master reopens the worker's task, so it reports again.
         const w = master && workers.get(workerOf.get(args.to));
         if (w && w.status !== 'running') { w.status = 'running'; changed(); }
-        post(args.to, `Message from ${from} (another agent, not the user): ${String(args.text ?? '').slice(0, 1000)}`);
+        post(args.to, `Message from ${from} (another agent, not the user): ${text.slice(0, 1000)}`);
         return 'Sent. An idle agent is woken to read it.';
       }
       if (tool === 'inbox') return JSON.stringify(this.takeInbox(args.agent));

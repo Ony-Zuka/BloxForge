@@ -92,6 +92,7 @@ const task = { title: 'Shop', brief: 'Build the shop', role: 'coder', model: 'so
   await assert.rejects(call('close_worker', { name: 'w1' }, boss), /busy/);
   await call('report_done', { success: true, summary: 'ok' }, { worker: 'w1' });
   assert.deepStrictEqual(woken, [1]); // the idle master hears of the report
+  await assert.rejects(call('send_message', { to: 2, message: 'wrong field' }, boss), /Empty message/);
   await call('send_message', { to: 2, text: 'again' }, boss);
   await state(2, 'waiting');
   assert.deepStrictEqual(woken, [1]); // never into a prompt

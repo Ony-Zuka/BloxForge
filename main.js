@@ -102,7 +102,7 @@ const ICON = path.join(__dirname, 'assets', 'icon.png'); // drop the generated i
 // Panels where the user typed since the last prompt: waking them would send their draft.
 const typed = new Set();
 const waking = new Set();
-const WAKE = 'Read your new BloxForge messages and act on them.';
+const WAKE = 'Read your new BloxForge messages and act on them. If none or an empty one arrived, tell the sender (the Master if unknown) with send_message and ask to resend.';
 // Text and Enter go separately: in one write, Enter can be taken as part of a paste.
 function wake(id) {
   const term = agents.get(id);
@@ -209,7 +209,7 @@ function writeBrief(project, w) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, '.gitignore'), '*\n');
   const name = `${w.name}-${Date.now()}.md`;
-  fs.writeFileSync(path.join(dir, name), `# ${w.title}\n\n${w.brief}\n\nNever ask the user anything. A question goes to the Master with send_message (find its id with list_agents), then wait.
+  fs.writeFileSync(path.join(dir, name), `# ${w.title}\n\n${w.brief}\n\nNever ask the user anything. A question goes to the Master with send_message (find its id with list_agents), then wait. An instruction that arrives empty or cut: tell the Master the same way and ask to resend.
 When you are finished, or cannot finish, call report_done. Do it without asking anyone first.\n`);
   return `.claude/bloxforge/${name}`;
 }
