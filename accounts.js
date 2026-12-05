@@ -8,6 +8,9 @@ const FOLDERS = ['projects', 'file-history', 'plans', 'todos', 'tasks', 'skills'
 // Files are copied again before each use: Windows needs admin rights to link a file.
 const FILES = ['CLAUDE.md', 'settings.json', 'keybindings.json'];
 
+const KEPT = ['skipDangerousModePermissionPrompt'];
+const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; } };
+
 // root: where extra accounts live. base: the usual account's folder (~/.claude).
 function createAccounts(root, base) {
   const list = () => {
@@ -26,7 +29,12 @@ function createAccounts(root, base) {
       fs.symlinkSync(path.join(base, name), link, 'junction');
     }
     for (const name of FILES) {
-      if (fs.existsSync(path.join(base, name))) fs.copyFileSync(path.join(base, name), path.join(to, name));
+      if (!fs.existsSync(path.join(base, name))) continue;
+      const target = path.join(to, name);
+      // What the user accepted on this account is written in its own settings: the copy must not erase it.
+      const kept = name === 'settings.json' ? Object.fromEntries(Object.entries(readJson(target)).filter(([k]) => KEPT.includes(k))) : {};
+      fs.copyFileSync(path.join(base, name), target);
+      if (Object.keys(kept).length) fs.writeFileSync(target, JSON.stringify({ ...readJson(target), ...kept }, null, 2));
     }
   }
   // The links go first, as links: what they point to belongs to the usual account.

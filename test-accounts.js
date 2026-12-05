@@ -36,4 +36,8 @@ a.remove('2');
 assert.deepStrictEqual(a.list(), ['3']);
 assert(fs.existsSync(path.join(shared, 's.jsonl')) && fs.existsSync(path.join(base, 'skills', 'mine')));
 assert(fs.existsSync(path.join(base, '.credentials.json')));
+fs.writeFileSync(path.join(base, 'settings.json'), '{"a":1}');
+fs.writeFileSync(path.join(a.dir('3'), 'settings.json'), '{"skipDangerousModePermissionPrompt":true,"b":2}');
+a.share('3');
+assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(a.dir('3'), 'settings.json'))), { a: 1, skipDangerousModePermissionPrompt: true });
 console.log('OK: extra accounts share conversations and tools, not the login');
