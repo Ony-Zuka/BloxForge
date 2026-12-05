@@ -1,6 +1,8 @@
 // French by default. Dictionary keyed by the English text; pages are rebuilt often, so an observer re-applies it.
 // Untranslated strings stay English. window.untranslated() lists them (used to grow this table).
 const FR = {
+  'Worker rights: full': 'Droits ouvriers : tous', 'Worker rights: ask me': 'Droits ouvriers : me demander',
+  'Workers act without asking you. Applies to workers started afterwards.': 'Les ouvriers agissent sans te demander. Vaut pour ceux lancés ensuite.',
   'Claude account': 'Compte Claude', 'Main account': 'Compte principal', 'Add account': 'Ajouter un compte',
   'Switching restarts the open agents and keeps their conversations. Skills, plugins and settings follow your main account. A new account asks you to log in inside the first agent you launch.': "Changer de compte relance les agents ouverts en gardant leurs conversations. Compétences, plugins et réglages suivent ton compte principal. Un nouveau compte te demande de te connecter dans le premier agent lancé.",
   'Daily budget': 'Budget par jour', 'max today': "max aujourd'hui", 'max today, paused': "max aujourd'hui, en pause",

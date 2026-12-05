@@ -115,6 +115,9 @@ function wake(id) {
 let autoPlan = false;
 let history = null; // created once the userData folder is known
 const plans = () => (history ??= createHistory(path.join(app.getPath('userData'), 'plan-history.json')));
+// Workers without permission prompts: the user's switch too, off until they turn it on. The DENY list still applies.
+let fullRights = false;
+ipcMain.on('full-rights', (_e, on) => { fullRights = on === true; });
 ipcMain.on('auto-plan', (_e, on) => { autoPlan = on === true; });
 ipcMain.handle('plan-history', (_e, project) => plans().list(project));
 
@@ -202,7 +205,8 @@ function writeBrief(project, w) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, '.gitignore'), '*\n');
   const name = `${w.name}-${Date.now()}.md`;
-  fs.writeFileSync(path.join(dir, name), `# ${w.title}\n\n${w.brief}\n\nWhen you are finished, or cannot finish, call report_done.\n`);
+  fs.writeFileSync(path.join(dir, name), `# ${w.title}\n\n${w.brief}\n\nNever ask the user anything. A question goes to the Master with send_message (find its id with list_agents), then wait.
+When you are finished, or cannot finish, call report_done. Do it without asking anyone first.\n`);
   return `.claude/bloxforge/${name}`;
 }
 
@@ -233,7 +237,9 @@ function agentArgs(project, id, slot, role, model, effort) {
     return [...args, ...(resume ? ['--resume', old] : ['--session-id', crypto.randomUUID()]), '--model', w.model, '--effort', w.effort,
       '--allowedTools', 'mcp__team__report_done,mcp__team__report_playtest,mcp__team__list_agents,mcp__team__send_message,mcp__team__set_task',
       // Read-only roles: no edit tools, and plan mode asks before anything else that changes state.
-      ...(w.readOnly ? ['--disallowedTools', 'Edit,Write,NotebookEdit', '--permission-mode', 'plan'] : []), ...(prompt ? ['--', prompt] : [])];
+      // Workers never question the user. Read-only roles have no edit tools, and plan mode unless the user gave full rights.
+      '--disallowedTools', w.readOnly ? 'AskUserQuestion,Edit,Write,NotebookEdit' : 'AskUserQuestion',
+      ...(fullRights ? ['--permission-mode', 'bypassPermissions'] : w.readOnly ? ['--permission-mode', 'plan'] : []), ...(prompt ? ['--', prompt] : [])];
   }
   if (role?.master) {
     return [...args, ...modelArgs(model), ...effortArgs(effort), ...sessionArgs(project, 'master'), '--append-system-prompt-file', path.join(__dirname, 'master-prompt.md'),

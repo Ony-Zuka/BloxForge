@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('forge', {
   addAccount: () => ipcRenderer.invoke('add-account'),
   removeAccount: (id) => ipcRenderer.invoke('remove-account', id),
   useAccount: (id) => ipcRenderer.invoke('use-account', id),
+  fullRights: (on) => ipcRenderer.send('full-rights', on),
   autoPlan: (on) => ipcRenderer.send('auto-plan', on),
   planHistory: (project) => ipcRenderer.invoke('plan-history', project),
   onAutoApproved: (f) => ipcRenderer.on('auto-approved', (_e, count) => f(count)),

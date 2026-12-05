@@ -406,6 +406,23 @@ $('auto-plan').onclick = () => {
   showAuto();
 };
 showAuto();
+function showRights() {
+  const on = localStorage.fullRights === '1';
+  $('full-rights').textContent = on ? 'Worker rights: full' : 'Worker rights: ask me';
+  $('full-rights').setAttribute('aria-pressed', String(on));
+  $('full-rights').classList.toggle('primary', on);
+  forge.fullRights(on);
+}
+$('full-rights').onclick = () => {
+  const on = localStorage.fullRights !== '1';
+  const question = localStorage.lang === 'en'
+    ? 'Give workers full rights? They will run commands, edit files anywhere on this PC and change the place in Studio without asking. A mistake is not stopped.'
+    : "Donner tous les droits aux ouvriers ? Ils lanceront des commandes, modifieront des fichiers n'importe où sur ce PC et la place dans Studio sans demander. Une erreur ne sera pas arrêtée.";
+  if (on && !confirm(question)) return;
+  localStorage.fullRights = on ? '1' : '';
+  showRights();
+};
+showRights();
 forge.onAutoApproved((count) => { $('top').textContent = `Plan auto-accepted: ${count} worker(s).`; });
 
 function answerPlan(ok) {
