@@ -249,7 +249,7 @@ async function addAgent(role) {
   $('grid').hidden = false; // visible before the terminal is measured
   $('empty').hidden = true;
 
-  const term = new Terminal({ theme: TERM_THEMES[theme], minimumContrastRatio: 4.5, fontSize: 13, fontFamily: 'Cascadia Mono, Consolas, monospace' });
+  const term = new Terminal({ theme: TERM_THEMES[theme], minimumContrastRatio: 4.5, fontSize: termSize(), fontFamily: 'Cascadia Mono, Consolas, monospace' });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
   // The slot is the panel's saved conversation: take the lowest free one.
@@ -406,6 +406,16 @@ $('auto-plan').onclick = () => {
   showAuto();
 };
 showAuto();
+// Console text size, the same for every panel.
+function termSize() { return Math.min(Math.max(Number(localStorage.termSize) || 13, 8), 28); }
+function setTermSize(value) {
+  localStorage.termSize = String(value);
+  for (const a of agents.values()) {
+    a.term.options.fontSize = termSize();
+    if (a.box.offsetParent) a.fit.fit(); // a hidden panel is fitted when it shows again
+  }
+}
+
 // What the overlay shows, read from this page once a second while it is open.
 let overlayTimer = 0;
 function overlayState() {

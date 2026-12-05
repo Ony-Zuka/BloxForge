@@ -35,4 +35,13 @@ $('send').onsubmit = async (e) => {
   $('note').hidden = !refused;
   if (!refused) $('text').value = '';
 };
+// The overlay keeps its own size: it is read from further away.
+const size = (step) => {
+  const value = Math.min(Math.max((Number(localStorage.overlaySize) || 11) + step, 8), 28);
+  localStorage.overlaySize = String(value);
+  $('screen').style.fontSize = `${value}px`;
+};
+size(0);
+$('smaller').onclick = () => size(-1);
+$('bigger').onclick = () => size(1);
 $('close').onclick = () => window.close();
